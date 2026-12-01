@@ -14,8 +14,8 @@ export const EVENT = Object.freeze({
   song: 'Golden',
   artist: 'HUNTR/X',
   audio: Object.freeze({
-    intro: Object.freeze({ src: './audio/inicio/inicio.mp3', enabled: false }),
-    invitation: Object.freeze({ src: './audio/invitacion/invitacion.mp3', enabled: false })
+    intro: Object.freeze({ src: './audio/inicio/inicio.mp3', enabled: true }),
+    invitation: Object.freeze({ src: './audio/invitacion/invitacion.mp3', enabled: true })
   })
 });
 

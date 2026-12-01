@@ -9,15 +9,15 @@
   <meta property="og:title" content="¡Estás invitado al cumpleaños de Paulette!">
   <meta property="og:description" content="Una tarde para brillar. Te esperamos el 26 de diciembre a las 3:00 p. m.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://eventorastudio-d6d95.web.app/invitaciones/paulette/assets/fondo-inicio.webp">
+  <meta property="og:image" content="https://eventorastudio.com/Invitaciones/paulette/assets/fondo-inicio.webp">
   <meta property="og:image:alt" content="Paulette · Invitación de cumpleaños">
-  <meta property="og:url" content="https://eventorastudio-d6d95.web.app/invitaciones/paulette/">
+  <meta property="og:url" content="https://eventorastudio.com/invitaciones/paulette/">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="¡Estás invitado al cumpleaños de Paulette!">
   <meta name="twitter:description" content="Una tarde para brillar. Te esperamos el 26 de diciembre a las 3:00 p. m.">
-  <meta name="twitter:image" content="https://eventorastudio-d6d95.web.app/invitaciones/paulette/assets/fondo-inicio.webp">
-  <link rel="canonical" href="https://eventorastudio-d6d95.web.app/invitaciones/paulette/">
-  <title>Paulette · Birthday Stage</title>
+  <meta name="twitter:image" content="https://eventorastudio.com/Invitaciones/paulette/assets/fondo-inicio.webp">
+  <link rel="canonical" href="https://eventorastudio.com/invitaciones/paulette/">
+  <title>Paulette · Escenario de cumpleaños</title>
   <script>
     (() => {
       const compact = window.matchMedia('(max-width: 1023px)').matches;
@@ -28,9 +28,9 @@
   <link rel="icon" href="./assets/favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
-  <link rel="stylesheet" href="./enhancements.css">
+  <link rel="stylesheet" href="./enhancements.css?v=20261201-produccion">
 </head>
 <body>
   <div class="noise" aria-hidden="true"></div>
@@ -40,80 +40,113 @@
   <section class="desktop-gate" id="desktop-gate" aria-labelledby="desktop-title">
     <div class="desktop-gate__halo" aria-hidden="true"></div>
     <div class="desktop-gate__phone" aria-hidden="true"><span></span><i></i><b></b></div>
-    <p class="eyebrow">EVENTORA STUDIO <span>·</span> MOBILE EDITION</p>
+    <div class="desktop-gate__model" id="desktop-stage-3d" aria-hidden="true">
+      <canvas class="desktop-gate__model-canvas" id="desktop-stage-3d-canvas"></canvas>
+      <img class="stage-transition__fallback" src="./assets/chroma-key-video-poster.webp" alt="" aria-hidden="true">
+    </div>
+    <button class="desktop-gate__audio" id="desktop-audio-toggle" type="button" aria-label="Reproducir música" aria-pressed="false"><span aria-hidden="true">◉</span><span id="desktop-audio-label">ACTIVAR MÚSICA</span></button>
+    <p class="eyebrow">EVENTORA STUDIO <span>·</span> EDICIÓN MÓVIL</p>
     <h1 id="desktop-title">¡La fiesta de<br><em>Paulette</em> está<br>en tu celular!</h1>
     <p class="desktop-gate__copy">Abre esta invitación desde tu teléfono o tablet para disfrutar de la experiencia completa.</p>
     <div class="desktop-gate__qr-wrap"><img src="./assets/paulette-qr.svg" alt="Código QR para abrir la invitación de Paulette en un teléfono"><span>ESCANEA PARA ENTRAR</span></div>
     <button class="button button--primary desktop-gate__copy-button" id="copy-link" type="button"><span aria-hidden="true">↗</span> Copiar enlace</button>
     <p class="desktop-gate__status" id="copy-status" role="status" aria-live="polite"></p>
-    <p class="desktop-gate__brand">EVENTORA STUDIO · SPECIAL EDITION · 2026</p>
+    <p class="desktop-gate__brand">EVENTORA STUDIO · EDICIÓN ESPECIAL · 2026</p>
   </section>
 
-  <div class="entry" id="entry" role="dialog" aria-labelledby="entry-title" aria-modal="true">
+  <section class="prelude" id="prelude" role="dialog" aria-labelledby="prelude-title" aria-modal="true">
+    <div class="prelude__visual" aria-hidden="true"></div>
+    <div class="prelude__veil" aria-hidden="true"></div>
+    <div class="prelude__content">
+      <p class="eyebrow">EVENTORA STUDIO <span>·</span> PAULETTE</p>
+      <p class="prelude__kicker">LA EXPERIENCIA COMIENZA AQUÍ</p>
+      <h1 id="prelude-title">PULSA<br><em>PARA INICIAR</em></h1>
+      <button class="button button--primary" id="start-experience" type="button">Pulsa para iniciar <span aria-hidden="true">↗</span></button>
+    </div>
+  </section>
+
+  <div class="entry entry--pending" id="entry" role="dialog" aria-labelledby="entry-title" aria-modal="true">
     <div class="entry__scanline" aria-hidden="true"></div>
-    <p class="eyebrow">EVENTORA STUDIO <span>·</span> SPECIAL EDITION</p>
+    <p class="eyebrow">EVENTORA STUDIO <span>·</span> EDICIÓN ESPECIAL</p>
     <div class="entry__orb" aria-hidden="true"><span></span></div>
-    <p class="entry__kicker">ONE SPECIAL CELEBRATION</p>
+    <p class="entry__kicker">UNA CELEBRACIÓN ESPECIAL</p>
     <h1 id="entry-title">PAULETTE</h1>
     <p class="entry__subtitle">¡Estás invitado a mi cumpleaños!</p>
     <button class="button button--primary" id="enter-button" type="button">Entrar a la fiesta <span aria-hidden="true">↗</span></button>
-    <button class="audio-toggle entry-audio-toggle" id="entry-audio-toggle" type="button" aria-label="Reproducir música de la portada" aria-pressed="false"><span class="audio-toggle__icon" aria-hidden="true">◉</span><span id="entry-audio-label">AUDIO OFF</span></button>
-    <p class="entry__hint">Toca para activar la experiencia</p>
+    <button class="audio-toggle entry-audio-toggle" id="entry-audio-toggle" type="button" aria-label="Reproducir música de la portada" aria-pressed="false"><span class="audio-toggle__icon" aria-hidden="true">◉</span><span id="entry-audio-label">MÚSICA DESACTIVADA</span></button>
   </div>
 
   <main class="site-shell" id="invitation" aria-hidden="true" tabindex="-1">
     <header class="topbar">
       <a class="brand" href="#top" aria-label="Ir al inicio">E<span>·</span>S</a>
-      <p class="topbar__label">PAULETTE / BIRTHDAY STAGE</p>
+      <p class="topbar__label">PAULETTE / ESCENARIO DE CUMPLEAÑOS</p>
       <button class="audio-toggle" id="audio-toggle" type="button" aria-label="Reproducir música de la invitación" aria-pressed="false">
-        <span class="audio-toggle__icon" aria-hidden="true">◉</span><span id="audio-label">AUDIO OFF</span>
+        <span class="audio-toggle__icon" aria-hidden="true">◉</span><span id="audio-label">MÚSICA DESACTIVADA</span>
       </button>
     </header>
 
     <section class="hero section-pad" id="top">
       <div class="hero__backdrop" aria-hidden="true"></div>
       <div class="hero__grid" aria-hidden="true"></div>
+      <img class="invitation-sticker invitation-sticker--hero-one" src="./assets/stickers/sticker-1.gif" alt="" aria-hidden="true" width="480" height="480" fetchpriority="low">
       <div class="hero__content reveal">
-        <p class="eyebrow">THE PARTY FILE / 001</p>
-        <p class="hero__date">{EVENT DATE}</p>
-        <h2><span>PAU</span><em>LETTE</em></h2>
+        <p class="hero__date">SÁBADO · 26 DIC 2026</p>
+        <h2>PAULETTE</h2>
         <p class="hero__lead">Una tarde para brillar,<br>cantar y celebrar.</p>
         <div class="hero__meta">
-          <span>26.12.26</span><i></i><span>3:00 PM</span><i></i><span>ARTEAGA, COAH.</span>
+          <span>26.12.26</span><i></i><span>3:00 P. M.</span><i></i><span>ARTEAGA, COAH.</span>
         </div>
-        <a class="button button--ghost" href="#details">Descubrir la celebración <span aria-hidden="true">↓</span></a>
       </div>
-      <div class="hero__vertical">BIRTHDAY TOUR · ARTEAGA · 2026</div>
-      <div class="hero__stamp" aria-hidden="true"><span>GLOW</span><strong>26</strong><small>DEC</small></div>
+      <div class="hero__vertical">RECORRIDO DE CUMPLEAÑOS · ARTEAGA · 2026</div>
+      <div class="hero__stamp" aria-hidden="true"><span>BRILLO</span><strong>26</strong><small>DIC</small></div>
       <div class="hero__music-mark" aria-hidden="true"><span>✦</span><b>♪</b><span>✧</span></div>
     </section>
 
+    <section class="stage-transition" id="stage-transition" aria-label="Transición visual de la celebración">
+      <div class="stage-transition__glow" aria-hidden="true"></div>
+      <div class="stage-transition__spark stage-transition__spark--one" aria-hidden="true">✦</div>
+      <div class="stage-transition__spark stage-transition__spark--two" aria-hidden="true">✧</div>
+      <div class="stage-3d" id="stage-3d" aria-hidden="true">
+        <canvas class="stage-3d__canvas" id="stage-3d-canvas"></canvas>
+        <img class="stage-transition__fallback" src="./assets/chroma-key-video-poster.webp" alt="" aria-hidden="true">
+      </div>
+    </section>
+
     <section class="countdown-section section-pad reveal" aria-labelledby="countdown-title">
-      <div class="section-heading"><p class="eyebrow">THE COUNTDOWN</p><h2 id="countdown-title">La cuenta regresiva<br><em>comienza ahora.</em></h2></div>
+      <img class="invitation-sticker invitation-sticker--countdown" src="./assets/stickers/sticker-2.webp" alt="" aria-hidden="true" width="480" height="343" loading="lazy">
+      <div class="section-heading"><h2 id="countdown-title">La cuenta regresiva<br><em>comienza ahora.</em></h2></div>
       <div class="countdown" id="countdown" aria-live="polite">
         <div><strong data-unit="days">—</strong><span>DÍAS</span></div><b>:</b>
         <div><strong data-unit="hours">—</strong><span>HORAS</span></div><b>:</b>
         <div><strong data-unit="minutes">—</strong><span>MIN</span></div><b>:</b>
         <div><strong data-unit="seconds">—</strong><span>SEG</span></div>
       </div>
-      <p class="countdown__note">Hasta el sábado 26 de diciembre · 3:00 p. m. · Arteaga, Coahuila</p>
     </section>
 
     <section class="details section-pad" id="details">
-      <div class="details__intro reveal"><p class="eyebrow">SAVE THE DATE</p><h2>La tarde<br><em>es nuestra.</em></h2><p>Ven a celebrar conmigo una nueva vuelta al sol en una tarde inspirada en el brillo, la música y la energía de un gran escenario.</p></div>
-      <div class="detail-card detail-card--date reveal"><span class="card-index">01</span><span class="card-label">CUÁNDO</span><strong>SÁBADO<br><em>26 DIC</em></strong><small>2026 · 3:00 PM</small></div>
-      <div class="detail-card detail-card--venue reveal"><span class="card-index">02</span><span class="card-label">DÓNDE</span><strong>Salón<br><em>Cavel’s</em></strong><small>Real Cedros #325 · Zona Centro<br>Arteaga, Coahuila, México</small><a class="text-link" href="https://www.google.com/maps/search/?api=1&query=Sal%C3%B3n%20Cavel%27s%2C%20Real%20Cedros%20%23325%2C%20Zona%20Centro%2C%20Arteaga%2C%20Coahuila%2C%20M%C3%A9xico" target="_blank" rel="noreferrer">Abrir en Maps <span>↗</span></a></div>
+      <img class="invitation-sticker invitation-sticker--details" src="./assets/stickers/sticker-1.gif" alt="" aria-hidden="true" width="480" height="480" loading="lazy">
+      <div class="details__intro reveal"><h2>La tarde<br><em>es nuestra.</em></h2><p>Ven a celebrar conmigo una nueva vuelta al sol en una tarde inspirada en el brillo, la música y la energía de un gran escenario.</p></div>
+      <div class="detail-card detail-card--date reveal"><span class="card-index">01</span><span class="card-label">CUÁNDO</span><strong>SÁBADO<br><em>26 DIC</em></strong><small>2026 · 3:00 P. M.</small><p class="detail-card__showtime"><span>Show</span> <time datetime="2026-12-26T17:00:00-06:00">5:00 p. m.</time></p><button class="calendar-button" id="add-to-calendar" type="button"><span aria-hidden="true">＋</span><span id="calendar-button-label">Añadir al calendario</span></button></div>
+      <div class="detail-card detail-card--venue reveal"><span class="card-index">02</span><span class="card-label">DÓNDE</span><figure class="detail-card__media"><picture><source srcset="./assets/ubicacion.webp" type="image/webp"><img src="./assets/ubicacion.png" width="973" height="645" loading="lazy" decoding="async" alt="Fachada del Salón Cavel’s en Arteaga, Coahuila"></picture></figure><strong>Salón<br><em>Cavel’s</em></strong><small>Real Cedros #325 · Zona Centro<br>Arteaga, Coahuila, México</small><a class="text-link" href="https://www.google.com/maps/search/?api=1&query=Sal%C3%B3n%20Cavel%27s%2C%20Real%20Cedros%20%23325%2C%20Zona%20Centro%2C%20Arteaga%2C%20Coahuila%2C%20M%C3%A9xico" target="_blank" rel="noreferrer">Abrir en Maps <span>↗</span></a></div>
     </section>
 
     <section class="sound section-pad reveal" aria-labelledby="sound-title">
+      <img class="invitation-sticker invitation-sticker--sound" src="./assets/stickers/sticker-2.webp" alt="" aria-hidden="true" width="480" height="343" loading="lazy">
       <div class="sound__visual" aria-hidden="true"><div class="sound__ring"></div><div class="sound__bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-      <div class="sound__copy"><p class="eyebrow">THE SOUNDTRACK</p><h2 id="sound-title">Golden<br><em>energy.</em></h2><p>La banda sonora deseada para esta experiencia es <strong>“Golden”</strong> de <strong>HUNTR/X</strong>.</p><div class="audio-note"><span class="audio-note__dot"></span><span>Audio preparado · pendiente de archivo autorizado</span></div></div>
+      <div class="sound__copy"><h2 id="sound-title">Golden</h2><p class="sound__artist">HUNTR/X</p><p>Que la música nos haga brillar en esta celebración.</p><button class="sound__play" id="sound-play" type="button" aria-controls="invitation-audio" aria-pressed="false"><span id="sound-play-icon" aria-hidden="true">▶</span><span id="sound-play-label">Reproducir música</span></button></div>
     </section>
 
-    <footer class="footer section-pad reveal"><div class="footer__flare" aria-hidden="true"></div><p class="eyebrow">SEE YOU ON THE STAGE</p><h2>¡Prepárate<br><em>para brillar!</em></h2><p>Con cariño,<br><strong>Paulette</strong></p><div class="footer__rule"></div><p class="footer__small">EVENTORA STUDIO · SPECIAL BIRTHDAY EDITION · 2026</p></footer>
+    <section class="huntrix-scene reveal" aria-label="Escena cinematográfica de HUNTR/X">
+      <img class="invitation-sticker invitation-sticker--huntrix" src="./assets/stickers/sticker-3.gif" alt="" aria-hidden="true" width="480" height="480" loading="lazy">
+      <div class="huntrix-scene__light" aria-hidden="true"></div>
+      <picture class="huntrix-scene__picture"><source srcset="./assets/HUNTRIX.webp" type="image/webp"><img src="./assets/HUNTRIX.png" width="941" height="1672" loading="lazy" decoding="async" alt="Tres integrantes de HUNTR/X sobre un escenario iluminado por un cielo dorado"></picture>
+      <div class="huntrix-scene__spark huntrix-scene__spark--one" aria-hidden="true">✦</div><div class="huntrix-scene__spark huntrix-scene__spark--two" aria-hidden="true">✧</div>
+    </section>
+
+    <footer class="footer section-pad reveal"><div class="footer__flare" aria-hidden="true"></div><img class="invitation-sticker invitation-sticker--footer" src="./assets/stickers/sticker-3.gif" alt="" aria-hidden="true" width="480" height="480" loading="lazy"><h2>El escenario<br><em>es tuyo.</em></h2><p>Con cariño,<br><strong>Paulette</strong></p><div class="footer__rule"></div><p class="footer__small">EVENTORA STUDIO · EDICIÓN ESPECIAL DE CUMPLEAÑOS · 2026</p><p class="footer__small footer__model-credit">Modelo 3D: <a href="https://sketchfab.com/mikesteez.mm.mm" target="_blank" rel="noreferrer">MIKESTEEZ · Rumi_icespice067</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></p></footer>
   </main>
   <audio id="intro-audio" preload="none" loop></audio>
   <audio id="invitation-audio" preload="none" loop></audio>
-  <script type="module" src="./main.js"></script>
+  <script type="module" src="./main.js?v=20261201-produccion"></script>
 </body>
 </html>
