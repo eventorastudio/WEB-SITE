@@ -115,3 +115,6 @@ body.menu-open{overflow:visible}
 @media(max-width:768px){.hero{padding-top:44px;padding-bottom:64px}.hero h1{font-size:clamp(40px,12vw,58px);line-height:1}.hero-lead{margin-top:22px;font-size:16px;line-height:1.58}.hero-price{margin-bottom:24px}.hero-actions{gap:17px}.hero-actions .button{min-height:48px;padding:13px 19px}.hero-proof{margin-top:30px;line-height:1.45}.hero-visual{padding:11px}.website-mockup{min-height:340px}}
 @media(prefers-reduced-motion:reduce){.hero-visual{transform:none}}
 
+
+.theme-christmas .brand-logo{width:210px;height:64px;object-fit:contain}
+@media(max-width:768px){.theme-christmas .brand-logo{width:150px;height:46px}}
