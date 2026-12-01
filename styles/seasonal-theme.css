@@ -869,3 +869,116 @@ body.theme-halloween .hero-card::before {
     animation: none;
   }
 }
+
+/* Edición navideña: conserva la estructura comercial y solo modifica su apariencia. */
+body.theme-christmas {
+  --christmas-forest: #123c35;
+  --christmas-deep: #0b2925;
+  --christmas-wine: #7b2638;
+  --christmas-gold: #c79a45;
+  --christmas-cream: #fffaf0;
+  background: var(--christmas-cream);
+}
+
+body.theme-christmas .site-header {
+  background: rgba(255, 250, 240, .94);
+  border-bottom-color: rgba(18, 60, 53, .18);
+  box-shadow: 0 8px 30px rgba(11, 41, 37, .08);
+}
+
+body.theme-christmas .brand-mark,
+body.theme-christmas .header-cta,
+body.theme-christmas .button-dark,
+body.theme-christmas .button-gold {
+  background: var(--christmas-wine);
+  color: #fffaf0;
+}
+
+body.theme-christmas .header-cta:hover,
+body.theme-christmas .button-dark:hover,
+body.theme-christmas .button-gold:hover {
+  background: var(--christmas-forest);
+}
+
+body.theme-christmas .hero,
+body.theme-christmas .section-ink,
+body.theme-christmas .designs,
+body.theme-christmas .contact,
+body.theme-christmas .footer {
+  background-color: var(--christmas-forest);
+  background-image: radial-gradient(circle at 12% 18%, rgba(255,255,255,.13) 0 2px, transparent 3px), radial-gradient(circle at 82% 24%, rgba(199,154,69,.22) 0 2px, transparent 3px), linear-gradient(135deg, var(--christmas-forest), var(--christmas-deep));
+  color: var(--christmas-cream);
+}
+
+body.theme-christmas .hero h1 em,
+body.theme-christmas .section-heading h2 em,
+body.theme-christmas .process-intro h2 em,
+body.theme-christmas .case-copy h2 em,
+body.theme-christmas .confidence-grid h2 em,
+body.theme-christmas .contact h2 em {
+  color: var(--christmas-gold);
+}
+
+body.theme-christmas .eyebrow,
+body.theme-christmas .text-link,
+body.theme-christmas .footer a:hover {
+  color: var(--christmas-wine);
+}
+
+body.theme-christmas .hero .eyebrow,
+body.theme-christmas .section-ink .eyebrow,
+body.theme-christmas .designs .eyebrow,
+body.theme-christmas .contact .eyebrow,
+body.theme-christmas .footer .eyebrow,
+body.theme-christmas .hero .text-link,
+body.theme-christmas .section-ink .text-link,
+body.theme-christmas .designs .text-link {
+  color: #f0d18a;
+}
+
+body.theme-christmas .benefit-card,
+body.theme-christmas .package-card,
+body.theme-christmas .hosting-card,
+body.theme-christmas .extras-panel,
+body.theme-christmas .case-visual .browser-frame,
+body.theme-christmas .confidence-list li {
+  border-color: rgba(18, 60, 53, .18);
+  box-shadow: 0 14px 35px rgba(11, 41, 37, .08);
+}
+
+body.theme-christmas .package-featured,
+body.theme-christmas .hosting-card-featured,
+body.theme-christmas .benefit-accent {
+  background: var(--christmas-wine);
+  color: #fffaf0;
+}
+
+body.theme-christmas .hosting-card-featured h3,
+body.theme-christmas .package-featured h3,
+body.theme-christmas .benefit-accent h3 {
+  color: #fffaf0;
+}
+
+body.theme-christmas .footer::before,
+body.theme-christmas .footer::after,
+body.theme-christmas .hero::before,
+body.theme-christmas .hero::after {
+  opacity: .55;
+}
+
+body.theme-christmas::before {
+  content: "✦  ✧  ✦  ✧  ✦";
+  position: fixed;
+  inset: 74px 0 auto;
+  z-index: 2;
+  pointer-events: none;
+  color: rgba(199,154,69,.45);
+  text-align: center;
+  letter-spacing: 4rem;
+  font-size: .7rem;
+}
+
+@media (max-width: 720px) {
+  body.theme-christmas::before { letter-spacing: 1.3rem; }
+  body.theme-christmas .site-header { background: rgba(255, 250, 240, .98); }
+}
