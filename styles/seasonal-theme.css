@@ -878,12 +878,57 @@ body.theme-christmas {
   --christmas-gold: #c79a45;
   --christmas-cream: #fffaf0;
   background: var(--christmas-cream);
+  background-image: radial-gradient(ellipse at 8% 8%, rgba(199,154,69,.10), transparent 26rem), radial-gradient(ellipse at 92% 38%, rgba(123,38,56,.07), transparent 30rem);
 }
+
+body.theme-christmas::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  opacity: .42;
+  background-image: radial-gradient(2px 2px at 18px 32px, #fff 98%, transparent), radial-gradient(1.5px 1.5px at 78px 112px, #e8d8ac 98%, transparent), radial-gradient(2px 2px at 138px 72px, #fff 98%, transparent);
+  background-size: 190px 170px, 230px 210px, 270px 230px;
+  animation: christmas-fall 18s linear infinite;
+}
+
+@keyframes christmas-fall { to { background-position: 0 170px, 0 210px, 0 230px; } }
 
 body.theme-christmas .site-header {
   background: rgba(255, 250, 240, .94);
   border-bottom-color: rgba(18, 60, 53, .18);
   box-shadow: 0 8px 30px rgba(11, 41, 37, .08);
+}
+
+body.theme-christmas .site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--christmas-wine), var(--christmas-gold), var(--christmas-forest), var(--christmas-wine));
+}
+
+body.theme-christmas .hero,
+body.theme-christmas .catalog-hero,
+body.theme-christmas .request-hero {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--christmas-deep);
+  background-image: radial-gradient(ellipse at 78% 20%, rgba(199,154,69,.24), transparent 24rem), radial-gradient(ellipse at 8% 90%, rgba(123,38,56,.34), transparent 28rem), linear-gradient(135deg, #103a32, #071f1c);
+  color: var(--christmas-cream);
+}
+
+body.theme-christmas .hero::before,
+body.theme-christmas .catalog-hero::before,
+body.theme-christmas .request-hero::before {
+  content: "✦  ❄  ✧  ❄  ✦";
+  position: absolute;
+  top: 9%;
+  right: 5%;
+  color: rgba(240,209,138,.5);
+  font-size: clamp(1rem, 2vw, 1.5rem);
+  letter-spacing: 1.5rem;
 }
 
 body.theme-christmas .brand-mark,
@@ -918,6 +963,34 @@ body.theme-christmas .confidence-grid h2 em,
 body.theme-christmas .contact h2 em {
   color: var(--christmas-gold);
 }
+
+body.theme-christmas .hero h1,
+body.theme-christmas .hero-copy > p,
+body.theme-christmas .hero-lead,
+body.theme-christmas .catalog-hero h1,
+body.theme-christmas .request-hero h1 { color: var(--christmas-cream); }
+
+body.theme-christmas .hero-proof,
+body.theme-christmas .hero-points,
+body.theme-christmas .catalog-hero p,
+body.theme-christmas .request-hero p { color: rgba(255,250,240,.82); }
+
+body.theme-christmas .button-light,
+body.theme-christmas .design-card,
+body.theme-christmas .template-card { border-color: rgba(240,209,138,.42); }
+
+body.theme-christmas .design-card,
+body.theme-christmas .template-card { background-color: var(--christmas-forest); }
+
+body.theme-christmas .package-badge,
+body.theme-christmas .package-featured > span,
+body.theme-christmas .promotion-badge { background: var(--christmas-wine); color: #fffaf0; border-color: var(--christmas-gold); }
+
+body.theme-christmas .icon-box,
+body.theme-christmas .card-number,
+body.theme-christmas .design-action { color: var(--christmas-gold); }
+
+body.theme-christmas .snow { display: none; }
 
 body.theme-christmas .eyebrow,
 body.theme-christmas .text-link,
@@ -981,4 +1054,8 @@ body.theme-christmas::before {
 @media (max-width: 720px) {
   body.theme-christmas::before { letter-spacing: 1.3rem; }
   body.theme-christmas .site-header { background: rgba(255, 250, 240, .98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-christmas::after { animation: none; }
 }
