@@ -929,6 +929,7 @@ body.theme-christmas .request-hero::before {
   color: rgba(240,209,138,.5);
   font-size: clamp(1rem, 2vw, 1.5rem);
   letter-spacing: 1.5rem;
+  pointer-events: none;
 }
 
 body.theme-christmas .brand-mark,
@@ -945,7 +946,6 @@ body.theme-christmas .button-gold:hover {
   background: var(--christmas-forest);
 }
 
-body.theme-christmas .hero,
 body.theme-christmas .section-ink,
 body.theme-christmas .designs,
 body.theme-christmas .contact,
@@ -979,8 +979,7 @@ body.theme-christmas .button-light,
 body.theme-christmas .design-card,
 body.theme-christmas .template-card { border-color: rgba(240,209,138,.42); }
 
-body.theme-christmas .design-card,
-body.theme-christmas .template-card { background-color: var(--christmas-forest); }
+body.theme-christmas .template-card-dark { background-color: var(--christmas-forest); }
 
 body.theme-christmas .package-badge,
 body.theme-christmas .package-featured > span,
@@ -1058,4 +1057,132 @@ body.theme-christmas::before {
 
 @media (prefers-reduced-motion: reduce) {
   body.theme-christmas::after { animation: none; }
+}
+
+/* Pair each accent with the surface it appears on. */
+body.theme-christmas {
+  --christmas-gold-on-dark: #f4d58e;
+  --christmas-gold-on-light: #785218;
+  --christmas-text-on-dark: #f5ebdc;
+  --christmas-text-on-light: #504e45;
+}
+
+body.theme-christmas :is(.section-heading, .case-copy, .confidence-grid, .request-intro) h2 em,
+body.theme-christmas .mockup-content mark {
+  color: var(--christmas-gold-on-light);
+}
+
+body.theme-christmas :is(.hero, .catalog-hero, .request-hero) h1 em,
+body.theme-christmas :is(.designs, .process, .contact-card, .cta-card, .final-card) h2 em,
+body.theme-christmas .hero-price strong,
+body.theme-christmas .hero-card em,
+body.theme-christmas .template-card-dark .text-link,
+body.theme-christmas .footer a:hover {
+  color: var(--christmas-gold-on-dark);
+}
+
+body.theme-christmas :is(.catalog-hero, .request-hero) .text-link,
+body.theme-christmas :is(.catalog-hero, .request-hero) .hero-points svg {
+  color: var(--christmas-gold-on-dark);
+}
+
+body.theme-christmas .visual-footer,
+body.theme-christmas :is(.benefit-card, .package-card, .hosting-card):not(.benefit-dark, .benefit-accent, .package-featured, .hosting-card-featured) p,
+body.theme-christmas :is(.hosting-note, .package-scope-note, .field-help, .optional, .character-count, .case-visual figcaption, .browser-bar small, .form-footer > p:first-child, .form-intent-note, .form-payment-note),
+body.theme-christmas .form-status[data-state="sending"],
+body.theme-christmas :is(.request-section input, .request-section textarea)::placeholder {
+  color: var(--christmas-text-on-light);
+}
+
+body.theme-christmas .designs .section-note,
+body.theme-christmas .footer-grid p,
+body.theme-christmas .footer-column a,
+body.theme-christmas .footer-bottom,
+body.theme-christmas :is(.package-featured, .hosting-card-featured, .benefit-accent) :is(p, ul, small, .hosting-price strong) {
+  color: var(--christmas-text-on-dark);
+}
+
+body.theme-christmas :is(.package-featured, .hosting-card-featured) li::before,
+body.theme-christmas .package-featured .package-ideal strong {
+  color: var(--christmas-gold-on-dark);
+}
+
+body.theme-christmas .package-card:not(.package-featured) .package-ideal strong,
+body.theme-christmas .field label > span:not(.optional) {
+  color: var(--christmas-gold-on-light);
+}
+
+body.theme-christmas .benefit-card:not(.benefit-dark, .benefit-accent) .icon-box {
+  color: var(--christmas-gold-on-light);
+}
+
+body.theme-christmas .contact-card,
+body.theme-christmas .cta-card,
+body.theme-christmas .final-card {
+  background: var(--christmas-deep);
+}
+
+body.theme-christmas .hero-card::after {
+  background: #644036;
+  opacity: .55;
+}
+
+body.theme-christmas .primary-nav a:hover {
+  color: var(--christmas-wine);
+}
+
+body.theme-christmas .preview-main-lines > strong {
+  color: var(--christmas-deep);
+}
+
+body.theme-christmas .preview-main-lines > strong em {
+  color: var(--christmas-gold-on-light);
+}
+
+body.theme-christmas .footer-brand {
+  background: var(--christmas-cream);
+  border-radius: 12px;
+  padding: 6px 10px;
+}
+
+body.theme-christmas .website-mockup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 34%);
+  align-content: space-between;
+  column-gap: 8px;
+  background: linear-gradient(135deg, #fff8eb, #f0ddbf);
+}
+
+body.theme-christmas .mockup-nav { grid-column: 1 / -1; }
+
+body.theme-christmas .mockup-content {
+  align-self: center;
+  margin: 28px 0 14px;
+}
+
+body.theme-christmas .mockup-content strong {
+  font-size: clamp(1.5rem, 2.8vw, 2.9rem);
+  line-height: 1.04;
+}
+
+body.theme-christmas .christmas-santa {
+  display: block;
+  align-self: center;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+@media (max-width: 480px) {
+  body.theme-christmas .website-mockup {
+    min-height: 275px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.theme-christmas .reveal {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
 }
