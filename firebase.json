@@ -1,11 +1,30 @@
 {
   "hosting": {
     "site": "eventorastudio-d6d95",
-    "public": ".",
+    "public": ".hosting-public",
+    "predeploy": "node scripts/build-public-hosting.mjs",
     "ignore": [
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "**",
+        "headers": [
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+          { "key": "Content-Security-Policy", "value": "object-src 'none'; base-uri 'self'" }
+        ]
+      },
+      {
+        "source": "/{admin,mensajes,proyectos}/**",
+        "headers": [
+          { "key": "Content-Security-Policy", "value": "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" },
+          { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
+          { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+        ]
+      }
     ],
     "rewrites": [
       { "source": "/invitaciones/paulette/", "destination": "/Invitaciones/paulette/index.html" },
@@ -20,8 +39,6 @@
       { "source": "/invitaciones/paulette/assets/FONDO%20INICIO.jpg", "destination": "/Invitaciones/paulette/assets/FONDO INICIO.jpg" },
       { "source": "/invitaciones/paulette/assets/fondo-inicio.webp", "destination": "/Invitaciones/paulette/assets/fondo-inicio.webp" },
       { "source": "/invitaciones/paulette/assets/paulette-qr.svg", "destination": "/Invitaciones/paulette/assets/paulette-qr.svg" },
-      { "source": "/invitaciones/paulette/audio/inicio/README.md", "destination": "/Invitaciones/paulette/audio/inicio/README.md" },
-      { "source": "/invitaciones/paulette/audio/invitacion/README.md", "destination": "/Invitaciones/paulette/audio/invitacion/README.md" },
       { "source": "/invitaciones/paulette/audio/inicio/inicio.mp3", "destination": "/Invitaciones/paulette/audio/inicio/inicio.mp3" },
       { "source": "/invitaciones/paulette/audio/invitacion/invitacion.mp3", "destination": "/Invitaciones/paulette/audio/invitacion/invitacion.mp3" }
     ]
