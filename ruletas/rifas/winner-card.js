@@ -1,4 +1,4 @@
-import { canvasBlob, decodeImage } from './event-images.js?v=event-1';
+import { canvasBlob, decodeImage } from './event-images.js?v=budget-1';
 import { THEMES } from './raffle-themes.js?v=studio-1';
 
 const WIDTH = 1080;

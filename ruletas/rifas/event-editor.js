@@ -1,4 +1,4 @@
-import { displayImage, prepareImage } from './event-images.js?v=event-1';
+import { displayImage, prepareImage } from './event-images.js?v=budget-1';
 import { MAX_PRIZES } from './session.js?v=event-1';
 
 function button(text, label, className = 'button button-outline') {
@@ -63,7 +63,10 @@ export function installEventEditor(getState, onSave) {
           displayImage(image, prepared);
           remove.hidden = false;
         } else renderPrizes();
-        message.textContent = '';
+        const kb = bytes => `${Math.max(1, Math.round(bytes / 1024)).toLocaleString('es-MX')} KB`;
+        message.textContent = prepared.size < file.size
+          ? `Imagen optimizada. De ${kb(file.size)} a ${kb(prepared.size)}.`
+          : `Imagen lista para guardar. ${kb(prepared.size)}.`;
       } catch (error) {
         if (session !== generation) return;
         message.dataset.error = 'true';

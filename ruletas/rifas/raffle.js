@@ -5,8 +5,8 @@ import { THEMES } from './raffle-themes.js?v=studio-1';
 import { SCORES } from './raffle-scores.js?v=arrangements-1';
 import { activeEntries, emptySession, nextPrize, openRaffleStore, participant, recordDraw, selectedIndex } from './session.js?v=event-1';
 import { installTicketImport } from './ticket-import.js?v=event-1';
-import { installEventEditor } from './event-editor.js?v=event-1';
-import { displayImage } from './event-images.js?v=event-1';
+import { installEventEditor } from './event-editor.js?v=budget-1';
+import { displayImage } from './event-images.js?v=budget-1';
 import { downloadWinnerCard } from './winner-card.js?v=event-1';
 
 const FULL_TURN = Math.PI * 2;
