@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111713">
+  <meta name="description" content="Captura tus boletos, gira la ruleta y descubre al ganador de tu rifa con Eventora Studio.">
+  <title>Ruleta para rifas | Eventora Studio</title>
+  <link rel="canonical" href="https://eventorastudio.com/ruletas/rifas/">
+  <link rel="icon" href="/assets/brand/favicon/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/ruletas/rifas/raffle.css">
+  <script src="/ruletas/rifas/raffle.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="wordmark" href="/principal/" aria-label="Eventora Studio, inicio">
+        <span class="wordmark-icon" aria-hidden="true">E</span>
+        <span>EVENTORA <small>STUDIO</small></span>
+      </a>
+      <button class="sound" type="button" id="sound" aria-pressed="false">
+        <span class="sound-dot" aria-hidden="true"></span> Sonido
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="intro">
+      <h1>Ruleta para <em>rifas</em></h1>
+      <p>Agrega los boletos participantes y gira para descubrir quién gana.</p>
+    </div>
+    <div class="raffle">
+      <section class="controls" aria-labelledby="tickets-title">
+        <div class="panel-heading">
+          <h2 id="tickets-title">Boletos participantes</h2>
+          <span id="ticket-count" class="count" aria-live="polite">0</span>
+        </div>
+        <form id="ticket-form">
+          <label for="tickets">Números de boleto</label>
+          <textarea id="tickets" rows="5" maxlength="12000" spellcheck="false" placeholder="001, 005, 012&#10;020-030" aria-describedby="ticket-help ticket-feedback"></textarea>
+          <p class="help" id="ticket-help">Separa con comas, espacios o saltos de línea. Usa un guion para rangos. Hasta 1,000 boletos.</p>
+          <div class="form-actions">
+            <button class="button button-outline" type="submit" id="apply">Cargar boletos</button>
+            <button class="text-button" type="button" id="example">Usar ejemplo</button>
+          </div>
+          <p id="ticket-feedback" class="feedback" aria-live="polite"></p>
+        </form>
+        <label class="option"><input id="exclude" type="checkbox" checked> Retirar al ganador después de cada giro</label>
+        <section class="history" aria-labelledby="history-title">
+          <div class="panel-heading">
+            <h3 id="history-title">Ganadores</h3>
+            <button class="text-button" id="clear-history" type="button" hidden>Limpiar</button>
+          </div>
+          <p class="help" id="empty-history">Aquí aparecerán los resultados de esta sesión.</p>
+          <ol id="results" reversed></ol>
+        </section>
+      </section>
+
+      <section class="stage" id="stage" aria-label="Ruleta del sorteo">
+        <div class="wheel">
+          <div class="wheel-rim">
+            <canvas id="disc" width="960" height="960" aria-hidden="true"></canvas>
+          </div>
+          <span class="hub" aria-hidden="true"><span id="wheel-value">✦</span></span>
+          <span class="pointer" aria-hidden="true"></span>
+        </div>
+        <div class="draw-controls">
+          <p id="draw-status" role="status">Carga al menos dos boletos para comenzar.</p>
+          <button class="button button-gold" type="button" id="spin" disabled>
+            <span aria-hidden="true">↻</span> <span id="spin-label">Girar ruleta</span>
+          </button>
+        </div>
+      </section>
+    </div>
+    <noscript><p>Activa JavaScript en tu navegador para usar la ruleta.</p></noscript>
+  </main>
+
+  <dialog id="winner-dialog" aria-labelledby="winner-title" aria-describedby="winner-number">
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="winner-card">
+      <span class="winner-star" aria-hidden="true">✦</span>
+      <h2 id="winner-title">¡Boleto ganador!</h2>
+      <p id="winner-number"></p>
+      <form method="dialog">
+        <button class="button button-gold" autofocus>Volver a la ruleta</button>
+      </form>
+    </div>
+  </dialog>
+</body>
+</html>
