@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/ruletas/rifas/raffle.css?v=themes-1">
-  <script src="/ruletas/rifas/raffle.js?v=themes-1" type="module"></script>
+  <link rel="stylesheet" href="/ruletas/rifas/raffle.css?v=participants-1">
+  <script src="/ruletas/rifas/raffle.js?v=participants-1" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -45,12 +45,12 @@
           </label>
           <label class="choice mode-choice">
             <input type="radio" name="mode" value="preset">
-            <span><strong>Número elegido</strong><small>La ruleta se detiene en el boleto que indiques.</small></span>
+            <span><strong>Boleto elegido</strong><small>La ruleta se detiene en el número, la letra o el nombre que indiques.</small></span>
           </label>
           <div id="preset-field" hidden>
-            <label for="preset-number">Número de boleto elegido</label>
-            <input id="preset-number" type="text" inputmode="numeric" pattern="[0-9]{1,9}" maxlength="9" placeholder="Ej. 007" aria-describedby="preset-help">
-            <p id="preset-help" class="help">Este número debe estar entre los boletos activos antes de girar.</p>
+            <label for="preset-number">Boleto elegido</label>
+            <input id="preset-number" type="text" maxlength="60" placeholder="Ej. 007, A o Ana Sofía" aria-describedby="preset-help">
+            <p id="preset-help" class="help">Debe estar entre los boletos activos antes de girar.</p>
           </div>
         </fieldset>
         <fieldset class="controls setup-panel">
@@ -80,6 +80,30 @@
               <input type="radio" name="theme" value="neon">
               <span class="swatch" data-preview="neon" aria-hidden="true"></span><span>Neón</span>
             </label>
+            <label class="choice theme-choice">
+              <input type="radio" name="theme" value="aloha">
+              <span class="swatch" data-preview="aloha" aria-hidden="true"></span><span>Aloha</span>
+            </label>
+            <label class="choice theme-choice">
+              <input type="radio" name="theme" value="galaxy">
+              <span class="swatch" data-preview="galaxy" aria-hidden="true"></span><span>Galaxia</span>
+            </label>
+            <label class="choice theme-choice">
+              <input type="radio" name="theme" value="spring">
+              <span class="swatch" data-preview="spring" aria-hidden="true"></span><span>Primavera</span>
+            </label>
+            <label class="choice theme-choice">
+              <input type="radio" name="theme" value="ice">
+              <span class="swatch" data-preview="ice" aria-hidden="true"></span><span>Hielo</span>
+            </label>
+            <label class="choice theme-choice">
+              <input type="radio" name="theme" value="romance">
+              <span class="swatch" data-preview="romance" aria-hidden="true"></span><span>Romance</span>
+            </label>
+            <label class="choice theme-choice">
+              <input type="radio" name="theme" value="midnight">
+              <span class="swatch" data-preview="midnight" aria-hidden="true"></span><span>Medianoche</span>
+            </label>
           </div>
         </fieldset>
         <div class="setup-actions">
@@ -99,10 +123,45 @@
           <h2 id="tickets-title">Boletos participantes</h2>
           <span id="ticket-count" class="count" aria-live="polite">0</span>
         </div>
+        <div class="quick-fill" aria-labelledby="quick-title">
+          <h3 id="quick-title">Relleno rápido</h3>
+          <div class="quick-options">
+            <button class="button quick-button" type="button" data-range="1-20" aria-label="Rellenar del 1 al 20">1–20</button>
+            <button class="button quick-button" type="button" data-range="1-30" aria-label="Rellenar del 1 al 30">1–30</button>
+            <button class="button quick-button" type="button" data-range="1-50" aria-label="Rellenar del 1 al 50">1–50</button>
+            <button class="button quick-button" type="button" data-range="1-100" aria-label="Rellenar del 1 al 100">1–100</button>
+            <button class="button quick-button" type="button" data-range="A-Z" aria-label="Rellenar de la A a la Z">A–Z</button>
+          </div>
+          <details id="custom-fill">
+            <summary>Rango personalizado</summary>
+            <form id="range-form">
+              <label for="range-type">Tipo de rango</label>
+              <select id="range-type">
+                <option value="numeric">Números</option>
+                <option value="alphabetic">Letras</option>
+              </select>
+              <div class="range-inputs">
+                <label for="range-start">Desde<input id="range-start" value="1" inputmode="numeric" autocomplete="off" required></label>
+                <label for="range-end">Hasta<input id="range-end" value="100" inputmode="numeric" autocomplete="off" required></label>
+              </div>
+              <label class="range-padding" id="range-padding" for="range-width">Ceros a la izquierda
+                <select id="range-width">
+                  <option value="0">Sin ceros</option>
+                  <option value="2">01</option>
+                  <option value="3">001</option>
+                  <option value="4">0001</option>
+                </select>
+              </label>
+              <button class="button button-outline" type="submit">Rellenar boletos</button>
+              <p id="range-feedback" class="feedback" data-error="true" aria-live="polite"></p>
+            </form>
+          </details>
+          <p class="help">El relleno reemplaza la lista y la carga al instante.</p>
+        </div>
         <form id="ticket-form">
-          <label for="tickets">Números de boleto</label>
-          <textarea id="tickets" rows="5" maxlength="12000" spellcheck="false" placeholder="001, 005, 012&#10;020-030" aria-describedby="ticket-help ticket-feedback"></textarea>
-          <p class="help" id="ticket-help">Separa con comas, espacios o saltos de línea. Usa un guion para rangos. Hasta 1,000 boletos.</p>
+          <label for="tickets">Números, letras o nombres</label>
+          <textarea id="tickets" rows="4" maxlength="63000" spellcheck="false" placeholder="001, 005, 012&#10;Ana Sofía García&#10;Luis Pablo" aria-describedby="ticket-help ticket-feedback"></textarea>
+          <p class="help" id="ticket-help">Pega un nombre por línea o sepáralos con comas. Los números admiten espacios y rangos como 001-050. Hasta 1,000 boletos.</p>
           <div class="form-actions">
             <button class="button button-outline" type="submit" id="apply">Cargar boletos</button>
             <button class="text-button" type="button" id="example">Usar ejemplo</button>
@@ -144,7 +203,7 @@
     <canvas id="confetti" aria-hidden="true"></canvas>
     <div class="winner-card">
       <span class="winner-star" id="winner-symbol" aria-hidden="true">✦</span>
-      <h2 id="winner-title">¡Boleto ganador!</h2>
+      <h2 id="winner-title">¡Tenemos ganador!</h2>
       <p id="winner-number"></p>
       <form method="dialog">
         <button class="button button-gold" autofocus>Volver a la ruleta</button>

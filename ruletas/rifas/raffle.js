@@ -1,4 +1,5 @@
-const MAX_TICKETS = 1000;
+import { buildRange, normalizeLabel, parseTickets, ticketKey } from './tickets.js?v=participants-1';
+
 const FULL_TURN = Math.PI * 2;
 const TOP = -Math.PI / 2;
 const THEMES = {
@@ -32,6 +33,36 @@ const THEMES = {
     lightSectors: [0, 2, 4], highlight: '#a6ffff', symbol: '✧',
     confetti: ['#75ffff', '#f48bdb', '#a2a2ff', '#e2ffff'],
   },
+  aloha: {
+    sectors: ['#2d7468', '#ff937c', '#e1c776', '#2a595a', '#efad95', '#639e79'],
+    lightSectors: [1, 2, 4, 5], highlight: '#ffdeaa', symbol: '✿',
+    confetti: ['#ffc18e', '#eb8b73', '#5dcca9', '#f6dfa3'],
+  },
+  galaxy: {
+    sectors: ['#573c91', '#324b9e', '#be8dee', '#22305e', '#8c5eb8', '#46713d'],
+    lightSectors: [2], highlight: '#dac4ff', symbol: '✴︎',
+    confetti: ['#c49cff', '#8cafff', '#f7d3ff', '#eff2ff'],
+  },
+  spring: {
+    sectors: ['#c2db85', '#e5a5b7', '#7ebfa3', '#f0cf90', '#ad9ee0', '#a1ca7b'],
+    lightSectors: [0, 1, 2, 3, 4, 5], highlight: '#fff0c6', symbol: '❀',
+    confetti: ['#d9f498', '#f7adbf', '#d3c6ff', '#fff0ac'],
+  },
+  ice: {
+    sectors: ['#21456d', '#88c3e5', '#d0e9f7', '#365f8a', '#a1ccd5', '#284163'],
+    lightSectors: [1, 2, 4], highlight: '#daffff', symbol: '❆',
+    confetti: ['#addaff', '#ebfdff', '#7bc1e3', '#c3c5ff'],
+  },
+  romance: {
+    sectors: ['#782c47', '#d2879f', '#f0c7bf', '#623047', '#a6496b', '#bd827c'],
+    lightSectors: [1, 2, 5], highlight: '#ffe0d9', symbol: '♥︎',
+    confetti: ['#f9b1c4', '#e4799a', '#fff0e1', '#f5beb2'],
+  },
+  midnight: {
+    sectors: ['#23242c', '#bc9f81', '#393943', '#dcc8ab', '#2b292c', '#74614d'],
+    lightSectors: [1, 3], highlight: '#f9e8ca', symbol: '✦',
+    confetti: ['#f8e6c6', '#d3ad83', '#fff8ec', '#a592a1'],
+  },
 };
 
 const setupView = document.querySelector('#setup-view');
@@ -50,6 +81,15 @@ const feedback = document.querySelector('#ticket-feedback');
 const count = document.querySelector('#ticket-count');
 const apply = document.querySelector('#apply');
 const example = document.querySelector('#example');
+const quickButtons = document.querySelectorAll('[data-range]');
+const customFill = document.querySelector('#custom-fill');
+const rangeForm = document.querySelector('#range-form');
+const rangeType = document.querySelector('#range-type');
+const rangeStart = document.querySelector('#range-start');
+const rangeEnd = document.querySelector('#range-end');
+const rangePadding = document.querySelector('#range-padding');
+const rangeWidth = document.querySelector('#range-width');
+const rangeFeedback = document.querySelector('#range-feedback');
 const exclude = document.querySelector('#exclude');
 const results = document.querySelector('#results');
 const emptyHistory = document.querySelector('#empty-history');
@@ -72,7 +112,8 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let tickets = [];
 let theme = THEMES.classic;
 let themeName = 'classic';
-let chosenNumber = null;
+let chosenLabel = null;
+let chosenKey = null;
 let wheelSnapshot = { labels: [], selected: -1 };
 let rotation = 0;
 let spinning = false;
@@ -81,35 +122,9 @@ let drawCount = 0;
 let audio = null;
 let confettiFrame = 0;
 
-function parseTickets(text) {
-  const unique = new Map();
-  let duplicates = 0;
-  const tokens = text.trim().replace(/\s*[-–—]\s*/g, '-').split(/[\s,;]+/).filter(Boolean);
-
-  for (const token of tokens) {
-    const match = /^(\d{1,9})(?:-(\d{1,9}))?$/.exec(token);
-    if (!match) throw new Error(`Revisa «${token.slice(0, 22)}». Usa números de hasta nueve dígitos o rangos.`);
-
-    const [, first, last = first] = match;
-    const start = Number(first);
-    const end = Number(last);
-    const padded = /^0\d/.test(first) || /^0\d/.test(last);
-    const width = padded ? Math.max(first.length, last.length) : 0;
-    if (end < start) throw new Error(`El rango ${token} debe ir de menor a mayor.`);
-    if (end - start >= MAX_TICKETS) throw new Error('El límite es de 1,000 boletos por lista.');
-
-    for (let number = start; number <= end; number += 1) {
-      if (unique.has(number)) {
-        duplicates += 1;
-        continue;
-      }
-      unique.set(number, String(number).padStart(width, '0'));
-      if (unique.size > MAX_TICKETS) throw new Error('El límite es de 1,000 boletos por lista.');
-    }
-  }
-
-  if (unique.size === 1) throw new Error('Agrega al menos dos números distintos para el sorteo.');
-  return { labels: [...unique.values()], duplicates };
+function shortLabel(label, limit) {
+  const characters = [...label];
+  return characters.length <= limit ? label : characters.slice(0, limit - 1).join('') + '…';
 }
 
 function drawWheel(labels, selected = -1) {
@@ -141,8 +156,9 @@ function drawWheel(labels, selected = -1) {
     if (sectors <= 56) {
       const label = labels[index] ?? '·';
       const angle = from + slice / 2;
-      const fontSize = Math.min(49, 1050 / sectors, 276 / label.length);
-      const radius = center * (label.length > 5 ? .62 : .69);
+      const fontSize = Math.min(49, 1050 / sectors);
+      const radius = center * (label.length > 5 ? .64 : .69);
+      const maxWidth = center * .57;
       context.save();
       context.translate(center + radius * Math.cos(angle), center + radius * Math.sin(angle));
       context.rotate(angle + (Math.cos(angle) < 0 ? Math.PI : 0));
@@ -150,7 +166,13 @@ function drawWheel(labels, selected = -1) {
       context.fillStyle = index === selected ? '#221d13' : labels.length ? ink : '#b8c4a9';
       context.textBaseline = 'middle';
       context.textAlign = 'center';
-      context.fillText(label, 0, 0);
+      let limit = Math.min([...label].length, 18);
+      let display = shortLabel(label, limit);
+      while (limit > 1 && context.measureText(display).width > maxWidth) {
+        limit -= 1;
+        display = shortLabel(label, limit);
+      }
+      context.fillText(display, 0, 0, maxWidth);
       context.restore();
     }
   }
@@ -178,30 +200,32 @@ function positionWheel() {
 }
 
 function chosenIndex() {
-  return tickets.findIndex(ticket => Number(ticket) === chosenNumber);
+  return tickets.findIndex(ticket => ticketKey(ticket) === chosenKey);
 }
 
 function readyMessage() {
   if (pendingEdits) return 'Hay cambios en la lista de boletos.';
   if (tickets.length < 2) return 'Carga al menos dos boletos para comenzar.';
-  if (chosenNumber !== null && chosenIndex() < 0) return 'Revisa los boletos o la configuración para continuar.';
+  if (chosenKey !== null && chosenIndex() < 0) return 'Revisa los boletos o la configuración para continuar.';
   return 'Todo listo para girar.';
 }
 
 function refreshControls() {
-  spin.disabled = spinning || pendingEdits || tickets.length < 2 || (chosenNumber !== null && chosenIndex() < 0);
+  spin.disabled = spinning || pendingEdits || tickets.length < 2 || (chosenKey !== null && chosenIndex() < 0);
   settings.disabled = spinning;
   count.textContent = tickets.length;
   count.setAttribute('aria-label', `${tickets.length} boletos activos`);
   clearHistory.hidden = drawCount === 0;
   clearHistory.disabled = spinning;
   emptyHistory.hidden = drawCount > 0;
-  for (const control of [input, apply, example, exclude]) control.disabled = spinning;
+  for (const control of [input, apply, example, exclude, ...quickButtons, ...rangeForm.elements]) control.disabled = spinning;
+  rangeWidth.disabled = spinning || rangeType.value === 'alphabetic';
 }
 
-function loadTickets() {
+function loadTickets(text = input.value, errorFeedback = feedback) {
   try {
-    const { labels, duplicates } = parseTickets(input.value);
+    const { labels, duplicates } = parseTickets(text);
+    input.value = text;
     tickets = labels;
     rotation = 0;
     pendingEdits = false;
@@ -217,13 +241,19 @@ function loadTickets() {
     drawWheel(tickets);
     positionWheel();
     drawStatus.textContent = readyMessage();
+    rangeFeedback.textContent = '';
+    refreshControls();
+    return true;
   } catch (error) {
-    input.setAttribute('aria-invalid', 'true');
-    feedback.dataset.error = 'true';
-    feedback.textContent = error.message;
-    input.focus();
+    errorFeedback.dataset.error = 'true';
+    errorFeedback.textContent = error.message;
+    if (errorFeedback === feedback) {
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    }
+    refreshControls();
+    return false;
   }
-  refreshControls();
 }
 
 function randomIndex(length) {
@@ -291,7 +321,7 @@ function celebrate() {
 function finishDraw(index) {
   drawWheel(tickets, index);
   const winner = tickets[index];
-  if (tickets.length > 56) wheelValue.textContent = winner;
+  if (tickets.length > 56) wheelValue.textContent = shortLabel(winner, 16);
   if (exclude.checked) tickets.splice(index, 1);
   drawCount += 1;
   const row = document.createElement('li');
@@ -305,12 +335,13 @@ function finishDraw(index) {
   spinning = false;
   stage.classList.remove('is-spinning');
   stage.classList.add('has-winner');
-  const hasNextDraw = tickets.length >= 2 && (chosenNumber === null || chosenIndex() >= 0);
+  const hasNextDraw = tickets.length >= 2 && (chosenKey === null || chosenIndex() >= 0);
   drawStatus.textContent = hasNextDraw
     ? `Ganó el boleto ${winner}.`
     : `Ganó el boleto ${winner}. ${readyMessage()}`;
   spinLabel.textContent = 'Girar otra vez';
   winnerNumber.textContent = winner;
+  winnerNumber.classList.toggle('is-long', winner.length > 9);
   refreshControls();
   dialog.showModal();
   celebrate();
@@ -319,7 +350,7 @@ function finishDraw(index) {
 
 function spinWheel() {
   if (spin.disabled) return;
-  const selected = chosenNumber === null ? randomIndex(tickets.length) : chosenIndex();
+  const selected = chosenKey === null ? randomIndex(tickets.length) : chosenIndex();
   const slice = FULL_TURN / tickets.length;
   const landingAngle = (FULL_TURN - selected * slice) % FULL_TURN;
   const start = rotation % FULL_TURN;
@@ -333,7 +364,7 @@ function spinWheel() {
   spinning = true;
   const showTicket = tickets.length > 56;
   wheelValue.classList.toggle('ticket-value', showTicket);
-  wheelValue.textContent = showTicket ? tickets[0] : theme.symbol;
+  wheelValue.textContent = showTicket ? shortLabel(tickets[0], 16) : theme.symbol;
   drawWheel(tickets);
   stage.classList.remove('has-winner');
   stage.classList.add('is-spinning');
@@ -351,7 +382,7 @@ function spinWheel() {
     if (time < 1 && sector !== previousSector && now - lastTick >= 55) {
       previousSector = sector;
       lastTick = now;
-      if (showTicket) wheelValue.textContent = tickets[sector];
+      if (showTicket) wheelValue.textContent = shortLabel(tickets[sector], 16);
       pointer.animate([{ transform: 'translateX(-50%) rotate(-13deg)' }, { transform: 'translateX(-50%)' }], { duration: 130 });
       playTone(440 + time * 180, 0, .045, .055, 'triangle');
     }
@@ -381,9 +412,17 @@ function showRaffle() {
 }
 
 setupForm.addEventListener('change', syncPresetField);
+presetNumber.addEventListener('input', () => presetNumber.setCustomValidity(''));
 setupForm.addEventListener('submit', event => {
   event.preventDefault();
-  chosenNumber = modeChoice.value === 'preset' ? Number(presetNumber.value) : null;
+  const preset = modeChoice.value === 'preset' ? normalizeLabel(presetNumber.value) : null;
+  if (preset === '') {
+    presetNumber.setCustomValidity('Escribe un número, una letra o un nombre.');
+    presetNumber.reportValidity();
+    return;
+  }
+  chosenLabel = preset;
+  chosenKey = preset === null ? null : ticketKey(preset);
   themeName = themeChoice.value;
   theme = THEMES[themeName];
   document.body.dataset.theme = themeName;
@@ -395,9 +434,10 @@ setupForm.addEventListener('submit', event => {
   showRaffle();
 });
 settings.addEventListener('click', () => {
-  modeChoice.value = chosenNumber === null ? 'random' : 'preset';
+  modeChoice.value = chosenLabel === null ? 'random' : 'preset';
   themeChoice.value = themeName;
-  presetNumber.value = chosenNumber ?? '';
+  presetNumber.value = chosenLabel ?? '';
+  presetNumber.setCustomValidity('');
   syncPresetField();
   cancelSetup.hidden = false;
   raffleView.hidden = true;
@@ -419,9 +459,37 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   if (!spinning) loadTickets();
 });
-example.addEventListener('click', () => {
-  input.value = '001-012';
-  loadTickets();
+example.addEventListener('click', () => loadTickets('001-012'));
+for (const button of quickButtons) {
+  button.addEventListener('click', () => loadTickets(button.dataset.range));
+}
+rangeType.addEventListener('change', () => {
+  const letters = rangeType.value === 'alphabetic';
+  rangeStart.value = letters ? 'A' : '1';
+  rangeEnd.value = letters ? 'Z' : '100';
+  for (const field of [rangeStart, rangeEnd]) field.inputMode = letters ? 'text' : 'numeric';
+  rangePadding.hidden = letters;
+  rangeFeedback.textContent = '';
+  refreshControls();
+});
+rangeForm.addEventListener('input', () => { rangeFeedback.textContent = ''; });
+rangeForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (spinning) return;
+  try {
+    const text = buildRange({
+      first: normalizeLabel(rangeStart.value),
+      last: normalizeLabel(rangeEnd.value),
+      type: rangeType.value,
+      width: Number(rangeWidth.value),
+    });
+    if (loadTickets(text, rangeFeedback)) {
+      customFill.open = false;
+      customFill.querySelector('summary').focus();
+    }
+  } catch (error) {
+    rangeFeedback.textContent = error.message;
+  }
 });
 spin.addEventListener('click', spinWheel);
 clearHistory.addEventListener('click', () => {
