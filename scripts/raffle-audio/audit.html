@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auditoría local de audio | Eventora Studio</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.55 system-ui, sans-serif; color: #f9f0dc; background: #131815; }
+    body { width: min(44rem, calc(100% - 2rem)); margin: 2.5rem auto; }
+    h1 { margin: 0; font: 2.4rem/1.07 Georgia, serif; }
+    p { color: #c3c8bc; }
+    label { display: grid; gap: .3rem; }
+    .settings, .buttons { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .7rem; margin-block: 1.15rem; }
+    button, select { padding: .52rem .72rem; border: 1px solid #f8d49366; border-radius: .5rem; background: #222923; color: inherit; font: inherit; cursor: pointer; }
+    button:hover, button:focus-visible { background: #383726; }
+    button:disabled { opacity: .46; }
+    input { accent-color: #f8d493; }
+    .status { padding: .9rem; border: 1px solid #ffffff27; border-radius: .65rem; }
+    output { display: block; color: #f8d493; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <h1>Auditoría de audio de la ruleta</h1>
+  <p>Escucha la música y los efectos del tema con el mismo mezclador que usa la ruleta.</p>
+  <div class="settings">
+    <label>Tema<select id="theme"></select></label>
+    <label>Volumen<input id="volume" type="range" min="0" max="100" value="72"></label>
+    <button id="mute" type="button" aria-pressed="false">Silenciar</button>
+  </div>
+  <div class="buttons">
+    <button data-phase="idle">Ambiente</button>
+    <button data-phase="start">Inicio</button>
+    <button data-phase="spinning">Giro</button>
+    <button data-phase="brake">Frenado</button>
+    <button data-phase="winner">Ganador</button>
+    <button data-phase="return">Volver al ambiente</button>
+    <button data-phase="seam">Escuchar el empalme del loop</button>
+    <button data-phase="preview">Escuchar muestra</button>
+    <button data-phase="stop">Detener todo</button>
+  </div>
+  <div class="status">
+    <output id="composition"></output>
+    <output id="status" aria-live="polite">Elige un estado para activar el audio.</output>
+    <output id="transport"></output>
+  </div>
+  <script type="module" src="./audit.js"></script>
+</body>
+</html>

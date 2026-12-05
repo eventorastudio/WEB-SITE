@@ -170,6 +170,10 @@ button:disabled { cursor: default; }
 #preview-track { flex: none; min-height: 38px; border-color: color-mix(in srgb, var(--gold) 44%, transparent); }
 #preview-track[aria-pressed="true"] { background: color-mix(in srgb, var(--gold) 17%, transparent); }
 #preview-feedback { margin: 0; padding: 0 17px 13px; }
+.preview-volume { display: flex; align-items: center; gap: .65rem; padding: 0 17px 12px; color: var(--muted); font-size: .8rem; }
+.preview-volume input { flex: 1; min-width: 35px; margin: 0; accent-color: var(--gold); }
+.preview-volume output { min-width: 3ch; font-variant-numeric: tabular-nums; }
+.preview-volume .text-button { white-space: nowrap; }
 .choice { display: flex; align-items: flex-start; gap: 10px; padding: 13px; border: 1px solid var(--line); border-radius: 11px; cursor: pointer; }
 .choice:has(input:checked) { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 8%, transparent); }
 .choice:has(input:focus-visible) { outline: 2px solid var(--gold); outline-offset: 3px; }

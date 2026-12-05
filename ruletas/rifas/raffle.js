@@ -1,8 +1,8 @@
 import { buildRange, normalizeLabel, parseTickets } from './tickets.js?v=participants-1';
-import { createRaffleAudio } from './raffle-audio.js?v=arrangements-1';
+import { createRaffleAudio } from './raffle-audio.js?v=christmas-piano-3';
 import { createCelebration } from './celebration.js?v=studio-1';
 import { THEMES } from './raffle-themes.js?v=studio-1';
-import { SCORES } from './raffle-scores.js?v=arrangements-1';
+import { AUDIO_THEMES } from './raffle-audio-assets.js?v=christmas-piano-3';
 import { activeEntries, emptySession, nextPrize, openRaffleStore, participant, recordDraw, selectedIndex, updateEventPrizes } from './session.js?v=prize-show-1';
 import { installTicketImport } from './ticket-import.js?v=prize-show-1';
 import { installEventEditor } from './event-editor.js?v=prize-show-1';
@@ -32,6 +32,9 @@ const previewSymbol = document.querySelector('#preview-symbol');
 const previewTrack = document.querySelector('#preview-track');
 const previewTrackLabel = document.querySelector('#preview-track-label');
 const previewTrackIcon = document.querySelector('#preview-track-icon');
+const volume = document.querySelector('#audio-volume');
+const volumeOutput = document.querySelector('#audio-volume-value');
+const setupSound = document.querySelector('#setup-sound');
 const previewFeedback = document.querySelector('#preview-feedback');
 const previewScene = document.querySelector('#preview-scene');
 const stageScene = document.querySelector('#stage-scene');
@@ -77,6 +80,7 @@ const winnerNumber = document.querySelector('#winner-number');
 const winnerSymbol = document.querySelector('#winner-symbol');
 const confetti = document.querySelector('#confetti');
 const sound = document.querySelector('#sound');
+const soundLabel = document.querySelector('#sound-label');
 const eventButton = document.querySelector('#edit-event');
 const importButton = document.querySelector('#import-tickets');
 const sessionStatus = document.querySelector('#session-status');
@@ -100,7 +104,13 @@ const winnerPrizePhoto = document.querySelector('#winner-prize-photo');
 const downloadWinner = document.querySelector('#download-winner');
 const cardFeedback = document.querySelector('#card-feedback');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const audio = createRaffleAudio();
+const audio = createRaffleAudio({ onState: state => {
+  sound.classList.toggle('is-playing', state.audible);
+  sound.setAttribute('aria-pressed', String(audio.supported && state.enabled));
+  soundLabel.textContent = !audio.supported ? 'Sin audio' : !state.enabled ? 'Sonido apagado' : state.error ? 'Reintentar audio'
+    : state.context === 'running' ? 'Sonido' : 'Activar audio';
+  setupSound.textContent = state.enabled ? 'Silenciar' : 'Activar sonido';
+} });
 const confettiShow = createCelebration(confetti, reducedMotion);
 const lighting = createRaffleLighting(stage, document.querySelector('#light-rig'), document.querySelector('#rim-lights'));
 
@@ -115,8 +125,6 @@ let themeName = 'classic';
 let wheelSnapshot = { labels: [], selected: -1 };
 let rotation = 0;
 let spinning = false;
-let activeSpin = null;
-let previewTimer = 0;
 let previewRun = 0;
 let currentWinner = null;
 
@@ -264,13 +272,16 @@ function renderScene(node, selected, layout) {
   node.replaceChildren(layer);
 }
 
-function stopThemePreview() {
-  previewRun += 1;
-  clearTimeout(previewTimer);
-  audio.stopPreview();
+function updatePreviewButton() {
   previewTrack.setAttribute('aria-pressed', 'false');
-  previewTrackLabel.textContent = 'Escuchar';
+  previewTrackLabel.textContent = audio.state().preview === 'paused' ? 'Reanudar' : 'Escuchar';
   previewTrackIcon.textContent = '▶';
+}
+
+function stopThemePreview(reset = true) {
+  previewRun += 1;
+  audio.stopPreview(reset);
+  updatePreviewButton();
 }
 
 function updateThemePreview() {
@@ -278,7 +289,7 @@ function updateThemePreview() {
   previewFeedback.hidden = true;
   const key = themeChoice.value;
   const selected = THEMES[key];
-  const score = SCORES[key];
+  const score = AUDIO_THEMES[key];
   themeFeature.dataset.preview = key;
   previewName.textContent = selected.name;
   previewSymbol.textContent = selected.symbol;
@@ -289,7 +300,7 @@ function updateThemePreview() {
 function updateStageTheme() {
   document.body.dataset.theme = themeName;
   stageThemeName.textContent = theme.name;
-  stageThemeSong.textContent = SCORES[themeName].title;
+  stageThemeSong.textContent = AUDIO_THEMES[themeName].title;
   stageEmblem.textContent = theme.symbol;
   winnerSymbol.textContent = theme.symbol;
   if (!wheelValue.classList.contains('ticket-value')) wheelValue.textContent = theme.symbol;
@@ -448,18 +459,7 @@ function randomIndex(length) {
   return data[0] % length;
 }
 
-async function startSoundForSpin(spinState, readiness) {
-  if (!spinState || !await (readiness ?? audio.prepare()) || activeSpin !== spinState || !session.sound) return;
-  const elapsed = (performance.now() - spinState.startedAt) / 1000;
-  if (elapsed >= spinState.duration / 1000) return;
-  audio.startSpin(SCORES[spinState.themeName], spinState.duration / 1000, elapsed);
-  sound.classList.add('is-playing');
-}
-
 function finishDraw(index, draw) {
-  activeSpin = null;
-  audio.stopSpin();
-  sound.classList.remove('is-playing');
   wheelBody.style.removeProperty('--wheel-tilt');
   wheelBody.style.removeProperty('--wheel-sway');
   drawWheel(tickets.map(entry => entry.label), index);
@@ -493,7 +493,7 @@ function finishDraw(index, draw) {
     refreshControls();
     dialog.showModal();
     confettiShow.start(theme.confetti, theme.motes.filter(symbol => symbol !== '·'));
-    audio.celebrate(SCORES[themeName]);
+    audio.transition('winner');
   }
   if (reducedMotion.matches) revealWinner();
   else {
@@ -505,7 +505,7 @@ function finishDraw(index, draw) {
 async function spinWheel() {
   if (spin.disabled) return;
   const selected = session.chosen === null ? randomIndex(tickets.length) : chosenIndex();
-  const preparation = audio.prepare();
+  void audio.prepare();
   spinning = true;
   committingDraw = true;
   refreshControls();
@@ -526,11 +526,11 @@ async function spinWheel() {
   const end = start + FULL_TURN * 9 + (landingAngle - start + FULL_TURN) % FULL_TURN;
   const startedAt = performance.now();
   const duration = reducedMotion.matches ? 0 : 6100;
-  activeSpin = { startedAt, duration, themeName };
-  startSoundForSpin(activeSpin, preparation);
+  if (duration) audio.transition('start');
   let previousSector = -1;
   let lastTick = -Infinity;
   let braking = false;
+  let cruising = false;
   let pointerAnimation;
 
   const showTicket = tickets.length > 56;
@@ -556,10 +556,16 @@ async function spinWheel() {
       wheelBody.style.setProperty('--wheel-tilt', `${22 + energy * 8 + Math.sin(time * 9) * settle * 2}deg`);
       wheelBody.style.setProperty('--wheel-sway', `${Math.sin(time * 10) * energy * 8}deg`);
       lighting.render(rotation, energy);
+      if (!cruising && time >= .17) {
+        cruising = true;
+        audio.transition('spinning');
+      }
       if (!braking && time > .53) {
         braking = true;
+        audio.transition('brake');
         drawStatus.textContent = 'La ruleta está frenando…';
       }
+      if (braking) audio.motion(energy);
     }
     const sector = Math.round((FULL_TURN - rotation % FULL_TURN) / slice) % tickets.length;
     if (time < 1 && sector !== previousSector && now - lastTick >= 55) {
@@ -572,7 +578,7 @@ async function spinWheel() {
         { transform: 'rotate(4deg)', offset: .56 },
         { transform: 'rotate(0deg)' },
       ], { duration: 124, easing: 'ease-out' });
-      audio.tick();
+      audio.tick(energy);
     }
     if (time < 1) {
       requestAnimationFrame(frame);
@@ -593,11 +599,13 @@ function syncPresetField() {
   presetNumber.required = preset;
 }
 
-function showRaffle() {
-  stopThemePreview();
+function showRaffle(gesture = true) {
+  previewRun += 1;
   setupView.hidden = true;
   stageActions.hidden = false;
   raffleView.hidden = false;
+  void audio.enterStage(themeName, gesture);
+  updatePreviewButton();
   document.querySelector('#raffle-title').focus();
 }
 
@@ -608,15 +616,20 @@ setupForm.addEventListener('change', event => {
 presetNumber.addEventListener('input', () => presetNumber.setCustomValidity(''));
 previewTrack.addEventListener('click', async () => {
   if (previewTrack.getAttribute('aria-pressed') === 'true') {
-    stopThemePreview();
+    stopThemePreview(false);
+    return;
+  }
+  if (!session.sound || !Number(volume.value)) {
+    previewFeedback.textContent = 'Activa el sonido y sube el volumen para escuchar.';
+    previewFeedback.hidden = false;
     return;
   }
   const request = ++previewRun;
   previewFeedback.hidden = true;
   previewTrack.setAttribute('aria-pressed', 'true');
-  previewTrackLabel.textContent = 'Detener';
-  previewTrackIcon.textContent = '■';
-  const ready = await audio.prepare(true);
+  previewTrackLabel.textContent = 'Pausar';
+  previewTrackIcon.textContent = 'Ⅱ';
+  const ready = await audio.playPreview(themeChoice.value, stopThemePreview);
   if (request !== previewRun) return;
   if (!ready) {
     stopThemePreview();
@@ -624,10 +637,6 @@ previewTrack.addEventListener('click', async () => {
     previewFeedback.hidden = false;
     return;
   }
-  const score = SCORES[themeChoice.value];
-  const duration = score.melody.length * 60 / score.bpm;
-  audio.startPreview(score, duration);
-  previewTimer = setTimeout(stopThemePreview, duration * 1000);
 });
 setupForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -654,13 +663,14 @@ settings.addEventListener('click', () => {
   presetNumber.setCustomValidity('');
   syncPresetField();
   updateThemePreview();
+  audio.leaveStage(true);
   cancelSetup.hidden = false;
   raffleView.hidden = true;
   stageActions.hidden = true;
   setupView.hidden = false;
   document.querySelector('#setup-title').focus();
 });
-cancelSetup.addEventListener('click', showRaffle);
+cancelSetup.addEventListener('click', () => showRaffle());
 
 input.addEventListener('input', () => {
   session.pendingEdits = true;
@@ -719,20 +729,30 @@ clearHistory.addEventListener('click', () => {
 });
 dialog.addEventListener('close', () => {
   confettiShow.stop();
-  audio.stopVictory();
+  audio.transition('return');
   if (spin.disabled) drawStatus.textContent = readyMessage();
   const nextControl = spin.disabled ? (tickets.length ? eventButton : input) : spin;
   nextControl.focus({ preventScroll: true });
 });
-sound.addEventListener('click', () => {
-  const enabled = sound.getAttribute('aria-pressed') !== 'true';
-  sound.setAttribute('aria-pressed', String(enabled));
+function changeSound(enabled) {
+  if (!enabled) stopThemePreview(false);
   audio.setEnabled(enabled);
   session.sound = enabled;
   saveSnapshot();
-  if (enabled) startSoundForSpin(activeSpin);
-  else sound.classList.remove('is-playing');
+  if (enabled) void audio.prepare();
+}
+sound.addEventListener('click', () => {
+  const state = audio.state();
+  if (session.sound && (state.context !== 'running' || state.error)) void audio.prepare();
+  else changeSound(!session.sound);
 });
+setupSound.addEventListener('click', () => changeSound(!session.sound));
+volume.addEventListener('input', () => {
+  volumeOutput.value = `${volume.value}%`;
+  session.volume = Number(volume.value) / 100;
+  audio.setVolume(session.volume);
+});
+volume.addEventListener('change', () => saveSnapshot());
 
 exclude.addEventListener('change', () => {
   session.exclude = exclude.checked;
@@ -782,12 +802,15 @@ async function initialize() {
   presetNumber.value = session.chosen ?? '';
   exclude.checked = session.exclude;
   input.value = session.draft;
-  sound.setAttribute('aria-pressed', String(audio.supported && session.sound));
+  volume.value = String(Math.round((session.volume ?? .72) * 100));
+  volumeOutput.value = `${volume.value}%`;
   audio.setEnabled(session.sound);
+  audio.setVolume(Number(volume.value) / 100);
   if (!audio.supported) {
     sound.disabled = true;
-    document.querySelector('#sound-label').textContent = 'Sin audio';
+    soundLabel.textContent = 'Sin audio';
     previewTrack.hidden = true;
+    document.querySelector('#preview-volume').hidden = true;
   } else previewTrack.disabled = false;
   for (const swatch of document.querySelectorAll('.swatch[data-preview]')) {
     swatch.textContent = THEMES[swatch.dataset.preview].stickers[0];
@@ -798,7 +821,7 @@ async function initialize() {
   resetWheel();
   renderHistory();
   document.querySelector('#open-wheel').disabled = false;
-  if (session.opened) showRaffle();
+  if (session.opened) showRaffle(false);
 }
 
 initialize();
