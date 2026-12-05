@@ -1,71 +1,17 @@
 import { buildRange, normalizeLabel, parseTickets, ticketKey } from './tickets.js?v=participants-1';
-import { createRaffleAudio } from './raffle-audio.js?v=show-1';
-import { createCelebration } from './celebration.js?v=show-1';
+import { createRaffleAudio } from './raffle-audio.js?v=studio-1';
+import { createCelebration } from './celebration.js?v=studio-1';
+import { THEMES } from './raffle-themes.js?v=studio-1';
+import { SCORES } from './raffle-scores.js?v=studio-1';
 
 const FULL_TURN = Math.PI * 2;
 const TOP = -Math.PI / 2;
-const THEMES = {
-  classic: {
-    sectors: ['#345347', '#223a30', '#b99155', '#493e37', '#29463a', '#d0ad76'],
-    lightSectors: [2, 5], highlight: '#f5d48d', symbol: '✦',
-    confetti: ['#ffe5a5', '#efb65c', '#f6f1e0', '#80b294'],
-  },
-  christmas: {
-    sectors: ['#92283e', '#285b43', '#a83749', '#1f4a39', '#a02435', '#e4ca93'],
-    lightSectors: [5], highlight: '#fff4c8', symbol: '❄',
-    confetti: ['#f4e8cc', '#e35e6e', '#6cc291', '#f0c977'],
-  },
-  halloween: {
-    sectors: ['#e17c3d', '#503066', '#a53e24', '#2b2039', '#bd7cd6', '#78363f'],
-    lightSectors: [0, 4], highlight: '#ffbd78', symbol: '☾',
-    confetti: ['#ff9c50', '#ca85fc', '#fce2ab', '#8964c4'],
-  },
-  confetti: {
-    sectors: ['#ed82a8', '#61d2bf', '#f7c164', '#9e8ee7', '#85b9f1', '#f18573'],
-    lightSectors: [0, 1, 2, 3, 4, 5], highlight: '#fff0ab', symbol: '✹',
-    confetti: ['#ff8caf', '#75eed4', '#ffd170', '#ad9dfc', '#85b9f1'],
-  },
-  casino: {
-    sectors: ['#a7253b', '#19191c', '#9c2836', '#19191c', '#2d6048', '#181718'],
-    lightSectors: [], highlight: '#fadd90', symbol: '♠',
-    confetti: ['#ffd27b', '#c44859', '#f9ebcc', '#70ab8b'],
-  },
-  neon: {
-    sectors: ['#4dd4db', '#60388f', '#dc70ae', '#21487a', '#777de6', '#124e69'],
-    lightSectors: [0, 2, 4], highlight: '#a6ffff', symbol: '✧',
-    confetti: ['#75ffff', '#f48bdb', '#a2a2ff', '#e2ffff'],
-  },
-  aloha: {
-    sectors: ['#2d7468', '#ff937c', '#e1c776', '#2a595a', '#efad95', '#639e79'],
-    lightSectors: [1, 2, 4, 5], highlight: '#ffdeaa', symbol: '✿',
-    confetti: ['#ffc18e', '#eb8b73', '#5dcca9', '#f6dfa3'],
-  },
-  galaxy: {
-    sectors: ['#573c91', '#324b9e', '#be8dee', '#22305e', '#8c5eb8', '#46713d'],
-    lightSectors: [2], highlight: '#dac4ff', symbol: '✷',
-    confetti: ['#c49cff', '#8cafff', '#f7d3ff', '#eff2ff'],
-  },
-  spring: {
-    sectors: ['#c2db85', '#e5a5b7', '#7ebfa3', '#f0cf90', '#ad9ee0', '#a1ca7b'],
-    lightSectors: [0, 1, 2, 3, 4, 5], highlight: '#fff0c6', symbol: '❀',
-    confetti: ['#d9f498', '#f7adbf', '#d3c6ff', '#fff0ac'],
-  },
-  ice: {
-    sectors: ['#21456d', '#88c3e5', '#d0e9f7', '#365f8a', '#a1ccd5', '#284163'],
-    lightSectors: [1, 2, 4], highlight: '#daffff', symbol: '❆',
-    confetti: ['#addaff', '#ebfdff', '#7bc1e3', '#c3c5ff'],
-  },
-  romance: {
-    sectors: ['#782c47', '#d2879f', '#f0c7bf', '#623047', '#a6496b', '#bd827c'],
-    lightSectors: [1, 2, 5], highlight: '#ffe0d9', symbol: '♡',
-    confetti: ['#f9b1c4', '#e4799a', '#fff0e1', '#f5beb2'],
-  },
-  midnight: {
-    sectors: ['#23242c', '#bc9f81', '#393943', '#dcc8ab', '#2b292c', '#74614d'],
-    lightSectors: [1, 3], highlight: '#f9e8ca', symbol: '✦',
-    confetti: ['#f8e6c6', '#d3ad83', '#fff8ec', '#a592a1'],
-  },
+const STICKER_POSITIONS = {
+  preview: [[16, 29, -15], [84, 25, 12], [21, 75, -10], [79, 74, 14]],
+  stage: [[9, 28, -13], [91, 26, 12], [10, 73, -10], [90, 74, 15]],
+  winner: [[9, 13, -12], [91, 14, 11], [9, 86, -9], [91, 86, 15]],
 };
+const MOTE_POSITIONS = [[7, 54], [18, 17], [79, 14], [93, 47], [24, 71], [13, 89], [84, 86], [77, 67], [35, 13], [62, 89], [62, 19], [27, 90]];
 
 const setupView = document.querySelector('#setup-view');
 const raffleView = document.querySelector('#raffle-view');
@@ -73,6 +19,21 @@ const stageActions = document.querySelector('#stage-actions');
 const setupForm = document.querySelector('#setup-form');
 const modeChoice = setupForm.elements.namedItem('mode');
 const themeChoice = setupForm.elements.namedItem('theme');
+const themeFeature = document.querySelector('#theme-feature');
+const previewName = document.querySelector('#preview-name');
+const previewSong = document.querySelector('#preview-song');
+const previewSymbol = document.querySelector('#preview-symbol');
+const previewTrack = document.querySelector('#preview-track');
+const previewTrackLabel = document.querySelector('#preview-track-label');
+const previewTrackIcon = document.querySelector('#preview-track-icon');
+const previewFeedback = document.querySelector('#preview-feedback');
+const previewScene = document.querySelector('#preview-scene');
+const stageScene = document.querySelector('#stage-scene');
+const winnerScene = document.querySelector('#winner-scene');
+const stageThemeName = document.querySelector('#stage-theme-name');
+const stageThemeSong = document.querySelector('#stage-theme-song');
+const stageEmblem = document.querySelector('#stage-emblem');
+const spinProgress = document.querySelector('#spin-progress-fill');
 const presetField = document.querySelector('#preset-field');
 const presetNumber = document.querySelector('#preset-number');
 const settings = document.querySelector('#settings');
@@ -125,6 +86,66 @@ let spinning = false;
 let pendingEdits = false;
 let drawCount = 0;
 let activeSpin = null;
+let previewTimer = 0;
+let previewRun = 0;
+
+function renderScene(node, selected, layout) {
+  const layer = document.createDocumentFragment();
+  for (const [index, [x, y, angle]] of STICKER_POSITIONS[layout].entries()) {
+    const sticker = document.createElement('span');
+    sticker.className = 'scene-sticker';
+    sticker.textContent = selected.stickers[index];
+    sticker.style.setProperty('--x', `${x}%`);
+    sticker.style.setProperty('--y', `${y}%`);
+    sticker.style.setProperty('--angle', `${angle}deg`);
+    sticker.style.setProperty('--delay', `${index * .11}s`);
+    layer.append(sticker);
+  }
+  for (const [index, [x, y]] of MOTE_POSITIONS.entries()) {
+    const mote = document.createElement('span');
+    mote.className = 'scene-mote';
+    mote.textContent = selected.motes[index % selected.motes.length];
+    mote.style.setProperty('--x', `${x}%`);
+    mote.style.setProperty('--y', `${y}%`);
+    mote.style.setProperty('--size', `${.55 + index % 4 * .23}rem`);
+    mote.style.setProperty('--delay', `-${index * .24}s`);
+    layer.append(mote);
+  }
+  node.replaceChildren(layer);
+}
+
+function stopThemePreview() {
+  previewRun += 1;
+  clearTimeout(previewTimer);
+  audio.stopPreview();
+  previewTrack.setAttribute('aria-pressed', 'false');
+  previewTrackLabel.textContent = 'Escuchar';
+  previewTrackIcon.textContent = '▶';
+}
+
+function updateThemePreview() {
+  stopThemePreview();
+  previewFeedback.hidden = true;
+  const key = themeChoice.value;
+  const selected = THEMES[key];
+  const score = SCORES[key];
+  themeFeature.dataset.preview = key;
+  previewName.textContent = selected.name;
+  previewSymbol.textContent = selected.symbol;
+  previewSong.textContent = `${score.title} · ${score.style}`;
+  renderScene(previewScene, selected, 'preview');
+}
+
+function updateStageTheme() {
+  document.body.dataset.theme = themeName;
+  stageThemeName.textContent = theme.name;
+  stageThemeSong.textContent = SCORES[themeName].title;
+  stageEmblem.textContent = theme.symbol;
+  winnerSymbol.textContent = theme.symbol;
+  if (!wheelValue.classList.contains('ticket-value')) wheelValue.textContent = theme.symbol;
+  renderScene(stageScene, theme, 'stage');
+  renderScene(winnerScene, theme, 'winner');
+}
 
 function shortLabel(label, limit) {
   const characters = [...label];
@@ -273,7 +294,7 @@ async function startSoundForSpin(spinState) {
   if (!spinState || !await audio.prepare() || activeSpin !== spinState) return;
   const elapsed = (performance.now() - spinState.startedAt) / 1000;
   if (elapsed >= spinState.duration / 1000) return;
-  audio.startSpin(spinState.duration / 1000, elapsed);
+  audio.startSpin(SCORES[spinState.themeName], spinState.duration / 1000, elapsed);
   sound.classList.add('is-playing');
 }
 
@@ -309,8 +330,8 @@ function finishDraw(index) {
     spinning = false;
     refreshControls();
     dialog.showModal();
-    confettiShow.start(theme.confetti);
-    audio.celebrate();
+    confettiShow.start(theme.confetti, theme.motes.filter(symbol => symbol !== '·'));
+    audio.celebrate(SCORES[themeName]);
   }
   if (reducedMotion.matches) revealWinner();
   else setTimeout(revealWinner, 560);
@@ -325,7 +346,7 @@ function spinWheel() {
   const end = start + FULL_TURN * 9 + (landingAngle - start + FULL_TURN) % FULL_TURN;
   const startedAt = performance.now();
   const duration = reducedMotion.matches ? 0 : 6100;
-  activeSpin = { startedAt, duration };
+  activeSpin = { startedAt, duration, themeName };
   startSoundForSpin(activeSpin);
   let previousSector = -1;
   let lastTick = -Infinity;
@@ -338,6 +359,7 @@ function spinWheel() {
   drawWheel(tickets);
   stage.classList.remove('has-winner');
   stage.classList.add('is-spinning');
+  spinProgress.style.transform = 'scaleX(0)';
   drawStatus.textContent = 'Sorteo en curso…';
   spinLabel.textContent = 'Girando…';
   refreshControls();
@@ -349,6 +371,7 @@ function spinWheel() {
     positionWheel();
 
     if (duration) {
+      spinProgress.style.transform = `scaleX(${time})`;
       const energy = Math.sin(Math.PI * time);
       wheelBody.style.setProperty('--wheel-tilt', `${22 + energy * (8 + Math.cos(time * 12) * 4)}deg`);
       wheelBody.style.setProperty('--wheel-sway', `${Math.sin(time * 16) * energy * 8}deg`);
@@ -384,14 +407,41 @@ function syncPresetField() {
 }
 
 function showRaffle() {
+  stopThemePreview();
   setupView.hidden = true;
   stageActions.hidden = false;
   raffleView.hidden = false;
   document.querySelector('#raffle-title').focus();
 }
 
-setupForm.addEventListener('change', syncPresetField);
+setupForm.addEventListener('change', event => {
+  if (event.target.name === 'theme') updateThemePreview();
+  if (event.target.name === 'mode') syncPresetField();
+});
 presetNumber.addEventListener('input', () => presetNumber.setCustomValidity(''));
+previewTrack.addEventListener('click', async () => {
+  if (previewTrack.getAttribute('aria-pressed') === 'true') {
+    stopThemePreview();
+    return;
+  }
+  const request = ++previewRun;
+  previewFeedback.hidden = true;
+  previewTrack.setAttribute('aria-pressed', 'true');
+  previewTrackLabel.textContent = 'Detener';
+  previewTrackIcon.textContent = '■';
+  const ready = await audio.prepare(true);
+  if (request !== previewRun) return;
+  if (!ready) {
+    stopThemePreview();
+    previewFeedback.textContent = 'No se pudo reproducir la música.';
+    previewFeedback.hidden = false;
+    return;
+  }
+  const score = SCORES[themeChoice.value];
+  const duration = score.melody.length * 30 / score.bpm;
+  audio.startPreview(score, duration);
+  previewTimer = setTimeout(stopThemePreview, duration * 1000);
+});
 setupForm.addEventListener('submit', event => {
   event.preventDefault();
   const preset = modeChoice.value === 'preset' ? normalizeLabel(presetNumber.value) : null;
@@ -404,9 +454,7 @@ setupForm.addEventListener('submit', event => {
   chosenKey = preset === null ? null : ticketKey(preset);
   themeName = themeChoice.value;
   theme = THEMES[themeName];
-  document.body.dataset.theme = themeName;
-  winnerSymbol.textContent = theme.symbol;
-  if (!wheelValue.classList.contains('ticket-value')) wheelValue.textContent = theme.symbol;
+  updateStageTheme();
   drawWheel(wheelSnapshot.labels, wheelSnapshot.selected);
   drawStatus.textContent = readyMessage();
   refreshControls();
@@ -418,6 +466,7 @@ settings.addEventListener('click', () => {
   presetNumber.value = chosenLabel ?? '';
   presetNumber.setCustomValidity('');
   syncPresetField();
+  updateThemePreview();
   cancelSetup.hidden = false;
   raffleView.hidden = true;
   stageActions.hidden = true;
@@ -494,9 +543,14 @@ sound.addEventListener('click', () => {
 drawWheel([]);
 syncPresetField();
 refreshControls();
+for (const swatch of document.querySelectorAll('.swatch[data-preview]')) {
+  swatch.textContent = THEMES[swatch.dataset.preview].stickers[0];
+}
+updateThemePreview();
 if (!audio.supported) {
   sound.setAttribute('aria-pressed', 'false');
   sound.disabled = true;
   document.querySelector('#sound-label').textContent = 'Sin audio';
-}
+  previewTrack.hidden = true;
+} else previewTrack.disabled = false;
 document.querySelector('#open-wheel').disabled = false;

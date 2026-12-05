@@ -7,7 +7,7 @@ export function createCelebration(canvas, reducedMotion) {
     paint.clearRect(0, 0, canvas.width, canvas.height);
   }
 
-  function start(colors) {
+  function start(colors, symbols) {
     stop();
     if (reducedMotion.matches) return;
     const width = canvas.clientWidth;
@@ -32,7 +32,7 @@ export function createCelebration(canvas, reducedMotion) {
         size: 3 + Math.random() * 8,
         roll: (Math.random() - .5) * 11,
         phase: Math.random() * Math.PI * 2,
-        star: index % 13 === 0,
+        symbol: index % 9 === 0 ? symbols[Math.floor(index / 9) % symbols.length] : '',
         ribbon: index % 7 === 0,
         color: colors[index % colors.length],
       };
@@ -60,18 +60,11 @@ export function createCelebration(canvas, reducedMotion) {
         paint.fillStyle = particle.color;
         paint.strokeStyle = particle.color;
         const size = particle.size;
-        if (particle.star) {
-          paint.beginPath();
-          paint.moveTo(-size, 0);
-          paint.lineTo(-size * .28, -size * .28);
-          paint.lineTo(0, -size);
-          paint.lineTo(size * .28, -size * .28);
-          paint.lineTo(size, 0);
-          paint.lineTo(size * .28, size * .28);
-          paint.lineTo(0, size);
-          paint.lineTo(-size * .28, size * .28);
-          paint.closePath();
-          paint.fill();
+        if (particle.symbol) {
+          paint.font = `${size * 2.6}px Georgia, serif`;
+          paint.textAlign = 'center';
+          paint.textBaseline = 'middle';
+          paint.fillText(particle.symbol, 0, 0);
         } else if (particle.ribbon) {
           paint.lineWidth = size * .4;
           paint.beginPath();
