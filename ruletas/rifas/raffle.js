@@ -1,15 +1,49 @@
 const MAX_TICKETS = 1000;
 const FULL_TURN = Math.PI * 2;
 const TOP = -Math.PI / 2;
-const PALETTE = [
-  ['#345347', '#fff3d5'],
-  ['#223a30', '#fff3d5'],
-  ['#b99155', '#1b2118'],
-  ['#493e37', '#fff3d5'],
-  ['#29463a', '#fff3d5'],
-  ['#d0ad76', '#1b2118'],
-];
+const THEMES = {
+  classic: {
+    sectors: ['#345347', '#223a30', '#b99155', '#493e37', '#29463a', '#d0ad76'],
+    lightSectors: [2, 5], highlight: '#f5d48d', symbol: '✦',
+    confetti: ['#ffe5a5', '#efb65c', '#f6f1e0', '#80b294'],
+  },
+  christmas: {
+    sectors: ['#92283e', '#285b43', '#a83749', '#1f4a39', '#a02435', '#e4ca93'],
+    lightSectors: [5], highlight: '#fff4c8', symbol: '❄',
+    confetti: ['#f4e8cc', '#e35e6e', '#6cc291', '#f0c977'],
+  },
+  halloween: {
+    sectors: ['#e17c3d', '#503066', '#a53e24', '#2b2039', '#bd7cd6', '#78363f'],
+    lightSectors: [0, 4], highlight: '#ffbd78', symbol: '☾',
+    confetti: ['#ff9c50', '#ca85fc', '#fce2ab', '#8964c4'],
+  },
+  confetti: {
+    sectors: ['#ed82a8', '#61d2bf', '#f7c164', '#9e8ee7', '#85b9f1', '#f18573'],
+    lightSectors: [0, 1, 2, 3, 4, 5], highlight: '#fff0ab', symbol: '✹',
+    confetti: ['#ff8caf', '#75eed4', '#ffd170', '#ad9dfc', '#85b9f1'],
+  },
+  casino: {
+    sectors: ['#a7253b', '#19191c', '#9c2836', '#19191c', '#2d6048', '#181718'],
+    lightSectors: [], highlight: '#fadd90', symbol: '♠',
+    confetti: ['#ffd27b', '#c44859', '#f9ebcc', '#70ab8b'],
+  },
+  neon: {
+    sectors: ['#4dd4db', '#60388f', '#dc70ae', '#21487a', '#777de6', '#124e69'],
+    lightSectors: [0, 2, 4], highlight: '#a6ffff', symbol: '✧',
+    confetti: ['#75ffff', '#f48bdb', '#a2a2ff', '#e2ffff'],
+  },
+};
 
+const setupView = document.querySelector('#setup-view');
+const raffleView = document.querySelector('#raffle-view');
+const stageActions = document.querySelector('#stage-actions');
+const setupForm = document.querySelector('#setup-form');
+const modeChoice = setupForm.elements.namedItem('mode');
+const themeChoice = setupForm.elements.namedItem('theme');
+const presetField = document.querySelector('#preset-field');
+const presetNumber = document.querySelector('#preset-number');
+const settings = document.querySelector('#settings');
+const cancelSetup = document.querySelector('#cancel-setup');
 const form = document.querySelector('#ticket-form');
 const input = document.querySelector('#tickets');
 const feedback = document.querySelector('#ticket-feedback');
@@ -30,11 +64,16 @@ const pointer = document.querySelector('.pointer');
 const wheelValue = document.querySelector('#wheel-value');
 const dialog = document.querySelector('#winner-dialog');
 const winnerNumber = document.querySelector('#winner-number');
+const winnerSymbol = document.querySelector('#winner-symbol');
 const confetti = document.querySelector('#confetti');
 const sound = document.querySelector('#sound');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
 let tickets = [];
+let theme = THEMES.classic;
+let themeName = 'classic';
+let chosenNumber = null;
+let wheelSnapshot = { labels: [], selected: -1 };
 let rotation = 0;
 let spinning = false;
 let pendingEdits = false;
@@ -74,6 +113,7 @@ function parseTickets(text) {
 }
 
 function drawWheel(labels, selected = -1) {
+  wheelSnapshot = { labels: [...labels], selected };
   const center = disc.width / 2;
   const sectors = labels.length || 12;
   const slice = FULL_TURN / sectors;
@@ -83,13 +123,16 @@ function drawWheel(labels, selected = -1) {
   for (let index = 0; index < sectors; index += 1) {
     const from = sectorStart + index * slice;
     const to = from + slice;
-    const [color, ink] = PALETTE[index % PALETTE.length];
+    const colorIndex = index % theme.sectors.length;
+    const ink = theme.lightSectors.includes(colorIndex) ? '#15181b' : '#fff3e2';
     context.beginPath();
     context.moveTo(center, center);
     context.arc(center, center, center, from, to);
     context.closePath();
-    context.fillStyle = index === selected ? '#f5d48d' : labels.length ? color : index % 2 ? '#264136' : '#1b3228';
+    context.fillStyle = index === selected ? theme.highlight : theme.sectors[colorIndex];
+    context.globalAlpha = labels.length ? 1 : .58;
     context.fill();
+    context.globalAlpha = 1;
     if (sectors <= 120) {
       context.strokeStyle = '#e7c7834a';
       context.lineWidth = 1.5;
@@ -125,7 +168,7 @@ function drawWheel(labels, selected = -1) {
     const radius = center * .951;
     context.beginPath();
     context.arc(center + radius * Math.cos(angle), center + radius * Math.sin(angle), index % 4 === 0 ? 4.7 : 2.3, 0, FULL_TURN);
-    context.fillStyle = index % 4 === 0 ? '#f4d695' : '#f4d69688';
+    context.fillStyle = index % 4 === 0 ? theme.highlight : `${theme.highlight}88`;
     context.fill();
   }
 }
@@ -134,8 +177,20 @@ function positionWheel() {
   disc.style.transform = `rotate(${rotation}rad)`;
 }
 
+function chosenIndex() {
+  return tickets.findIndex(ticket => Number(ticket) === chosenNumber);
+}
+
+function readyMessage() {
+  if (pendingEdits) return 'Hay cambios en la lista de boletos.';
+  if (tickets.length < 2) return 'Carga al menos dos boletos para comenzar.';
+  if (chosenNumber !== null && chosenIndex() < 0) return 'Revisa los boletos o la configuración para continuar.';
+  return 'Todo listo para girar.';
+}
+
 function refreshControls() {
-  spin.disabled = spinning || pendingEdits || tickets.length < 2;
+  spin.disabled = spinning || pendingEdits || tickets.length < 2 || (chosenNumber !== null && chosenIndex() < 0);
+  settings.disabled = spinning;
   count.textContent = tickets.length;
   count.setAttribute('aria-label', `${tickets.length} boletos activos`);
   clearHistory.hidden = drawCount === 0;
@@ -151,7 +206,7 @@ function loadTickets() {
     rotation = 0;
     pendingEdits = false;
     spinLabel.textContent = 'Girar ruleta';
-    wheelValue.textContent = '✦';
+    wheelValue.textContent = theme.symbol;
     wheelValue.classList.remove('ticket-value');
     stage.classList.remove('has-winner');
     input.removeAttribute('aria-invalid');
@@ -161,7 +216,7 @@ function loadTickets() {
       : '';
     drawWheel(tickets);
     positionWheel();
-    drawStatus.textContent = labels.length ? 'Todo listo para girar.' : 'Carga al menos dos boletos para comenzar.';
+    drawStatus.textContent = readyMessage();
   } catch (error) {
     input.setAttribute('aria-invalid', 'true');
     feedback.dataset.error = 'true';
@@ -211,7 +266,7 @@ function celebrate() {
       vy: -170 - Math.random() * 530,
       size: 3 + Math.random() * 8,
       tilt: (Math.random() - .5) * 11,
-      color: ['#ffe5a5', '#efb65c', '#f6f1e0', '#80b294'][index % 4],
+      color: theme.confetti[index % theme.confetti.length],
     };
   });
   const startedAt = performance.now();
@@ -250,9 +305,10 @@ function finishDraw(index) {
   spinning = false;
   stage.classList.remove('is-spinning');
   stage.classList.add('has-winner');
-  drawStatus.textContent = tickets.length < 2
-    ? `Ganó el ${winner}. Carga más boletos para volver a girar.`
-    : `Ganó el boleto ${winner}.`;
+  const hasNextDraw = tickets.length >= 2 && (chosenNumber === null || chosenIndex() >= 0);
+  drawStatus.textContent = hasNextDraw
+    ? `Ganó el boleto ${winner}.`
+    : `Ganó el boleto ${winner}. ${readyMessage()}`;
   spinLabel.textContent = 'Girar otra vez';
   winnerNumber.textContent = winner;
   refreshControls();
@@ -263,7 +319,7 @@ function finishDraw(index) {
 
 function spinWheel() {
   if (spin.disabled) return;
-  const selected = randomIndex(tickets.length);
+  const selected = chosenNumber === null ? randomIndex(tickets.length) : chosenIndex();
   const slice = FULL_TURN / tickets.length;
   const landingAngle = (FULL_TURN - selected * slice) % FULL_TURN;
   const start = rotation % FULL_TURN;
@@ -277,7 +333,7 @@ function spinWheel() {
   spinning = true;
   const showTicket = tickets.length > 56;
   wheelValue.classList.toggle('ticket-value', showTicket);
-  wheelValue.textContent = showTicket ? tickets[0] : '✦';
+  wheelValue.textContent = showTicket ? tickets[0] : theme.symbol;
   drawWheel(tickets);
   stage.classList.remove('has-winner');
   stage.classList.add('is-spinning');
@@ -310,6 +366,47 @@ function spinWheel() {
   requestAnimationFrame(frame);
 }
 
+function syncPresetField() {
+  const preset = modeChoice.value === 'preset';
+  presetField.hidden = !preset;
+  presetNumber.disabled = !preset;
+  presetNumber.required = preset;
+}
+
+function showRaffle() {
+  setupView.hidden = true;
+  stageActions.hidden = false;
+  raffleView.hidden = false;
+  document.querySelector('#raffle-title').focus();
+}
+
+setupForm.addEventListener('change', syncPresetField);
+setupForm.addEventListener('submit', event => {
+  event.preventDefault();
+  chosenNumber = modeChoice.value === 'preset' ? Number(presetNumber.value) : null;
+  themeName = themeChoice.value;
+  theme = THEMES[themeName];
+  document.body.dataset.theme = themeName;
+  winnerSymbol.textContent = theme.symbol;
+  if (!wheelValue.classList.contains('ticket-value')) wheelValue.textContent = theme.symbol;
+  drawWheel(wheelSnapshot.labels, wheelSnapshot.selected);
+  drawStatus.textContent = readyMessage();
+  refreshControls();
+  showRaffle();
+});
+settings.addEventListener('click', () => {
+  modeChoice.value = chosenNumber === null ? 'random' : 'preset';
+  themeChoice.value = themeName;
+  presetNumber.value = chosenNumber ?? '';
+  syncPresetField();
+  cancelSetup.hidden = false;
+  raffleView.hidden = true;
+  stageActions.hidden = true;
+  setupView.hidden = false;
+  document.querySelector('#setup-title').focus();
+});
+cancelSetup.addEventListener('click', showRaffle);
+
 input.addEventListener('input', () => {
   pendingEdits = true;
   input.removeAttribute('aria-invalid');
@@ -336,7 +433,8 @@ clearHistory.addEventListener('click', () => {
 dialog.addEventListener('close', () => {
   cancelAnimationFrame(confettiFrame);
   confetti.getContext('2d').clearRect(0, 0, confetti.width, confetti.height);
-  (spin.disabled ? input : spin).focus({ preventScroll: true });
+  const nextControl = spin.disabled ? (tickets.length >= 2 ? settings : input) : spin;
+  nextControl.focus({ preventScroll: true });
 });
 sound.addEventListener('click', async () => {
   const enabled = sound.getAttribute('aria-pressed') === 'true';
@@ -355,4 +453,5 @@ sound.addEventListener('click', async () => {
 });
 
 drawWheel([]);
+syncPresetField();
 refreshControls();
