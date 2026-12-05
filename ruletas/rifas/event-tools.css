@@ -68,10 +68,17 @@
 .prize-heading p { margin-top: 3px; }
 .prize-editor { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .prize-row { display: grid; gap: 9px; padding: 11px; border: 1px solid var(--line); border-radius: 10px; }
-.prize-row-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--gold); font-size: .78rem; }
-.prize-row-actions { display: flex; flex: none; align-items: center; gap: 5px; }
+.prize-row-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: .81rem; }
+.prize-row-info { display: flex; flex: 1 1 145px; flex-wrap: wrap; align-items: center; gap: 5px 8px; min-width: 0; }
+.prize-row-info strong { min-width: 0; overflow-wrap: anywhere; font-size: .9rem; }
+.prize-state { color: var(--gold); font-size: .72rem; }
+.prize-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .prize-row-actions .icon-button { min-width: 30px; height: 28px; }
 .prize-row-actions .text-button { padding-inline: 4px; }
+.prize-edit { min-height: 34px; padding: 5px 9px; font-size: .8rem; }
+.prize-delete { color: #ffb39e; }
+.prize-confirm { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px 9px; padding: 8px; border-radius: 7px; background: #ff9f7912; }
+.prize-confirm p { flex: 1 0 100%; margin: 0; color: var(--ink); font-size: .79rem; line-height: 1.35; }
 #import-mapping { margin-top: 14px; }
 .import-check { display: flex; align-items: center; gap: 7px; margin: 10px 0; font-size: .84rem; }
 .import-check input { accent-color: var(--gold); }

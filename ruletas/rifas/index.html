@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/ruletas/rifas/raffle.css?v=studio-1">
-  <link rel="stylesheet" href="/ruletas/rifas/event-tools.css?v=event-1">
-  <script src="/ruletas/rifas/raffle.js?v=budget-1" type="module"></script>
+  <link rel="stylesheet" href="/ruletas/rifas/raffle.css?v=prize-show-1">
+  <link rel="stylesheet" href="/ruletas/rifas/event-tools.css?v=prize-show-1">
+  <script src="/ruletas/rifas/raffle.js?v=prize-show-1" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -207,6 +207,11 @@
 
       <section class="stage" id="stage" aria-label="Ruleta del sorteo">
         <div class="theme-scene" id="stage-scene" aria-hidden="true"></div>
+        <div class="light-rig" id="light-rig" aria-hidden="true">
+          <span class="light-wash"></span>
+          <span class="light-beam"></span>
+          <span class="light-beam"></span>
+        </div>
         <div class="stage-heading">
           <div>
             <h2 id="stage-theme-name">Eventora</h2>
@@ -227,6 +232,7 @@
           <div class="wheel-body" id="wheel-body">
             <span class="wheel-depth" aria-hidden="true"></span>
             <div class="wheel-rim">
+              <canvas id="rim-lights" width="560" height="560" aria-hidden="true"></canvas>
               <div class="wheel-face">
                 <canvas id="disc" width="960" height="960" aria-hidden="true"></canvas>
               </div>

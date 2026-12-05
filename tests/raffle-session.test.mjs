@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activeEntries, emptySession, nextPrize, participant, recordDraw, selectedIndex } from '../ruletas/rifas/session.js';
+import { activeEntries, emptySession, nextPrize, participant, recordDraw, selectedIndex, updateEventPrizes } from '../ruletas/rifas/session.js';
 import { validateImport } from '../ruletas/rifas/ticket-import.js';
 
 const rows = [
@@ -46,4 +46,27 @@ test('el ganador sigue participando cuando se desactiva el retiro de boletos', (
   session.source.entries = [participant('A'), participant('B')];
   const { snapshot } = recordDraw(session, session.source.entries[0], 'g1', 1);
   assert.deepEqual(activeEntries(snapshot), session.source.entries);
+});
+
+test('se puede corregir o quitar un premio entregado conservando su resultado', () => {
+  const initial = emptySession();
+  initial.source.entries = [participant('A'), participant('B')];
+  initial.event.prizes = [
+    { id: 'p1', name: 'Audífonos', photo: null },
+    { id: 'p2', name: 'Cena', photo: null },
+  ];
+  const { snapshot } = recordDraw(initial, initial.source.entries[0], 'g1', 321);
+  const corrected = updateEventPrizes(snapshot, {
+    ...snapshot.event,
+    prizes: [{ ...snapshot.event.prizes[0], name: 'Audífonos inalámbricos' }, snapshot.event.prizes[1]],
+  });
+  assert.equal(corrected.winners[0].prize.name, 'Audífonos inalámbricos');
+  assert.equal(snapshot.winners[0].prize.name, 'Audífonos');
+  const removed = updateEventPrizes(corrected, { ...corrected.event, prizes: [corrected.event.prizes[1]] });
+  assert.equal(removed.event.prizes.length, 1);
+  assert.equal(removed.winners[0].prize.name, 'Audífonos inalámbricos');
+  assert.equal(removed.winners[0].winner.id, 'A');
+  assert.equal(removed.winners[0].timestamp, 321);
+  assert.equal(nextPrize(removed).name, 'Cena');
+  assert.deepEqual(activeEntries(removed).map(entry => entry.id), ['B']);
 });

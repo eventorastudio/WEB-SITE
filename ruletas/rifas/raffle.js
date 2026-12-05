@@ -3,11 +3,12 @@ import { createRaffleAudio } from './raffle-audio.js?v=arrangements-1';
 import { createCelebration } from './celebration.js?v=studio-1';
 import { THEMES } from './raffle-themes.js?v=studio-1';
 import { SCORES } from './raffle-scores.js?v=arrangements-1';
-import { activeEntries, emptySession, nextPrize, openRaffleStore, participant, recordDraw, selectedIndex } from './session.js?v=event-1';
-import { installTicketImport } from './ticket-import.js?v=event-1';
-import { installEventEditor } from './event-editor.js?v=budget-1';
+import { activeEntries, emptySession, nextPrize, openRaffleStore, participant, recordDraw, selectedIndex, updateEventPrizes } from './session.js?v=prize-show-1';
+import { installTicketImport } from './ticket-import.js?v=prize-show-1';
+import { installEventEditor } from './event-editor.js?v=prize-show-1';
 import { displayImage } from './event-images.js?v=budget-1';
 import { downloadWinnerCard } from './winner-card.js?v=event-1';
+import { createRaffleLighting, spinMotion } from './raffle-lighting.js?v=prize-show-1';
 
 const FULL_TURN = Math.PI * 2;
 const TOP = -Math.PI / 2;
@@ -101,6 +102,7 @@ const cardFeedback = document.querySelector('#card-feedback');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const audio = createRaffleAudio();
 const confettiShow = createCelebration(confetti, reducedMotion);
+const lighting = createRaffleLighting(stage, document.querySelector('#light-rig'), document.querySelector('#rim-lights'));
 
 let session = emptySession();
 let store = null;
@@ -153,7 +155,7 @@ function renderEvent() {
   const prize = nextPrize(session);
   stagePrize.hidden = !event.prizes.length;
   stagePrizeOrder.textContent = prize
-    ? `Premio ${winners.filter(draw => draw.prize).length + 1} de ${event.prizes.length}`
+    ? `Premio ${event.prizes.filter(item => winners.some(draw => draw.prize?.id === item.id)).length + 1} de ${event.prizes.length}`
     : 'Sorteo de premios completo';
   stagePrizeName.textContent = prize?.name ?? 'Todos los premios fueron entregados';
   displayImage(stagePrizePhoto, prize?.photo);
@@ -228,6 +230,7 @@ function resetWheel() {
   wheelValue.textContent = theme.symbol;
   wheelValue.classList.remove('ticket-value');
   stage.classList.remove('has-winner');
+  lighting.render(rotation, 0);
   drawWheel(tickets.map(entry => entry.label));
   positionWheel();
   drawStatus.textContent = readyMessage();
@@ -292,6 +295,8 @@ function updateStageTheme() {
   if (!wheelValue.classList.contains('ticket-value')) wheelValue.textContent = theme.symbol;
   renderScene(stageScene, theme, 'stage');
   renderScene(winnerScene, theme, 'winner');
+  lighting.setTheme(themeName);
+  lighting.render(rotation, 0, stage.classList.contains('has-winner'));
 }
 
 function shortLabel(label, limit) {
@@ -467,6 +472,7 @@ function finishDraw(index, draw) {
 
   stage.classList.remove('is-spinning');
   stage.classList.add('has-winner');
+  lighting.render(rotation, 0, true);
   const result = prize ? `${winner.label} ganó ${prize.name}.` : `Ganador: ${winner.label}.`;
   drawStatus.textContent = result;
   spinLabel.textContent = 'Girar otra vez';
@@ -490,7 +496,10 @@ function finishDraw(index, draw) {
     audio.celebrate(SCORES[themeName]);
   }
   if (reducedMotion.matches) revealWinner();
-  else setTimeout(revealWinner, 560);
+  else {
+    pointer.animate([{ transform: 'rotate(-8deg)' }, { transform: 'rotate(2deg)', offset: .62 }, { transform: 'rotate(0)' }], { duration: 220, easing: 'ease-out' });
+    setTimeout(revealWinner, 650);
+  }
 }
 
 async function spinWheel() {
@@ -522,6 +531,7 @@ async function spinWheel() {
   let previousSector = -1;
   let lastTick = -Infinity;
   let braking = false;
+  let pointerAnimation;
 
   const showTicket = tickets.length > 56;
   wheelValue.classList.toggle('ticket-value', showTicket);
@@ -536,16 +546,17 @@ async function spinWheel() {
 
   function frame(now) {
     const time = duration ? Math.min(1, (now - startedAt) / duration) : 1;
-    const progress = 1 - (1 - time) ** 4 * (1 + time * 4);
+    const { progress, energy } = spinMotion(time);
     rotation = start + (end - start) * progress;
     positionWheel();
 
     if (duration) {
       spinProgress.style.transform = `scaleX(${time})`;
-      const energy = Math.sin(Math.PI * time);
-      wheelBody.style.setProperty('--wheel-tilt', `${22 + energy * (8 + Math.cos(time * 12) * 4)}deg`);
-      wheelBody.style.setProperty('--wheel-sway', `${Math.sin(time * 16) * energy * 8}deg`);
-      if (!braking && time > .65) {
+      const settle = Math.sin(Math.PI * time);
+      wheelBody.style.setProperty('--wheel-tilt', `${22 + energy * 8 + Math.sin(time * 9) * settle * 2}deg`);
+      wheelBody.style.setProperty('--wheel-sway', `${Math.sin(time * 10) * energy * 8}deg`);
+      lighting.render(rotation, energy);
+      if (!braking && time > .53) {
         braking = true;
         drawStatus.textContent = 'La ruleta está frenando…';
       }
@@ -555,12 +566,18 @@ async function spinWheel() {
       previousSector = sector;
       lastTick = now;
       if (showTicket) wheelValue.textContent = shortLabel(tickets[sector].label, 16);
-      pointer.animate([{ transform: 'rotate(-17deg)' }, { transform: 'rotate(5deg)', offset: .52 }, { transform: 'rotate(0deg)' }], { duration: 138, easing: 'ease-out' });
+      pointerAnimation?.cancel();
+      pointerAnimation = pointer.animate([
+        { transform: `rotate(${-8 - energy * 8}deg)` },
+        { transform: 'rotate(4deg)', offset: .56 },
+        { transform: 'rotate(0deg)' },
+      ], { duration: 124, easing: 'ease-out' });
       audio.tick();
     }
     if (time < 1) {
       requestAnimationFrame(frame);
     } else {
+      pointerAnimation?.cancel();
       rotation = landingAngle;
       positionWheel();
       finishDraw(selected, draw);
@@ -738,12 +755,15 @@ installTicketImport((entries, file, sheet) => {
   resetWheel();
   saveSnapshot();
 });
-installEventEditor(() => session, event => {
-  session.event = event;
+installEventEditor(() => session, async event => {
+  const updated = updateEventPrizes(session, event);
+  if (!await saveSnapshot(updated)) return false;
+  session = updated;
+  renderHistory();
   renderEvent();
   drawStatus.textContent = readyMessage();
   refreshControls();
-  saveSnapshot();
+  return true;
 });
 
 async function initialize() {

@@ -33,6 +33,16 @@ export function nextPrize(session) {
   return session.event.prizes.find(prize => !awarded.has(prize.id)) ?? null;
 }
 
+export function updateEventPrizes(session, event) {
+  const prizesById = new Map(event.prizes.map(prize => [prize.id, prize]));
+  const winners = session.winners.map(draw => {
+    const updated = prizesById.get(draw.prize?.id);
+    if (!updated || (updated.name === draw.prize.name && updated.photo === draw.prize.photo)) return draw;
+    return { ...draw, prize: { ...updated } };
+  });
+  return { ...session, event, winners };
+}
+
 export function selectedIndex(entries, planned) {
   if (planned === null) return -1;
   const exact = participant(planned).id;

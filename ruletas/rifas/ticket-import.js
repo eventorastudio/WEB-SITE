@@ -1,5 +1,5 @@
 import { normalizeLabel } from './tickets.js?v=participants-1';
-import { MAX_PARTICIPANTS, participant } from './session.js?v=event-1';
+import { MAX_PARTICIPANTS, participant } from './session.js?v=prize-show-1';
 
 const CODE_HEADERS = /^(boleto|folio|ticket|numero|num|codigo|id|(?:numero|codigo|folio)(?: de)? boleto)(?:s)?$/;
 const NAME_HEADERS = /^(nombre|nombre completo|participante|nombre(?: de| del)? participante|comprador|cliente|name)(?:s)?$/;
