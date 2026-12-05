@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/ruletas/rifas/raffle.css?v=stage-lighting-2">
-  <link rel="stylesheet" href="/ruletas/rifas/event-tools.css?v=prize-show-1">
+  <link rel="stylesheet" href="/ruletas/rifas/raffle.css?v=mobile-layout-1">
+  <link rel="stylesheet" href="/ruletas/rifas/event-tools.css?v=mobile-layout-1">
   <script src="/ruletas/rifas/raffle.js?v=stage-lighting-2" type="module"></script>
 </head>
 <body>
@@ -272,24 +272,26 @@
     <canvas id="confetti" aria-hidden="true"></canvas>
     <div class="winner-card">
       <div class="theme-scene winner-scene" id="winner-scene" aria-hidden="true"></div>
-      <div class="winner-brand" id="winner-brand" hidden>
-        <img id="winner-logo" alt="" hidden>
-        <span id="winner-event-name"></span>
-      </div>
-      <header class="winner-heading">
-        <div class="winner-medal" aria-hidden="true"><span id="winner-symbol">✦</span></div>
-        <h2 id="winner-title">¡Tenemos ganador!</h2>
-      </header>
-      <div class="winner-ticket"><p id="winner-number"></p></div>
-      <p class="winner-folio" id="winner-folio" hidden></p>
-      <div class="winner-prize" id="winner-prize" hidden>
-        <img id="winner-prize-photo" alt="" hidden>
-        <div><span class="winner-prize-label">Premio</span><strong id="winner-prize-name"></strong></div>
+      <div class="winner-content">
+        <div class="winner-brand" id="winner-brand" hidden>
+          <img id="winner-logo" alt="" hidden>
+          <span id="winner-event-name"></span>
+        </div>
+        <header class="winner-heading">
+          <div class="winner-medal" aria-hidden="true"><span id="winner-symbol">✦</span></div>
+          <h2 id="winner-title" tabindex="-1" autofocus>¡Tenemos ganador!</h2>
+        </header>
+        <div class="winner-ticket"><p id="winner-number"></p></div>
+        <p class="winner-folio" id="winner-folio" hidden></p>
+        <div class="winner-prize" id="winner-prize" hidden>
+          <img id="winner-prize-photo" alt="" hidden>
+          <div><span class="winner-prize-label">Premio</span><strong id="winner-prize-name"></strong></div>
+        </div>
       </div>
       <p class="help" id="card-feedback" role="status" hidden></p>
       <form method="dialog" class="winner-actions">
         <button class="button button-outline" type="button" id="download-winner">Descargar tarjeta</button>
-        <button class="button button-gold" autofocus>Volver a la ruleta</button>
+        <button class="button button-gold">Volver a la ruleta</button>
       </form>
     </div>
   </dialog>
