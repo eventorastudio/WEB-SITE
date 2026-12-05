@@ -1,4 +1,6 @@
 import { buildRange, normalizeLabel, parseTickets, ticketKey } from './tickets.js?v=participants-1';
+import { createRaffleAudio } from './raffle-audio.js?v=show-1';
+import { createCelebration } from './celebration.js?v=show-1';
 
 const FULL_TURN = Math.PI * 2;
 const TOP = -Math.PI / 2;
@@ -40,7 +42,7 @@ const THEMES = {
   },
   galaxy: {
     sectors: ['#573c91', '#324b9e', '#be8dee', '#22305e', '#8c5eb8', '#46713d'],
-    lightSectors: [2], highlight: '#dac4ff', symbol: '✴︎',
+    lightSectors: [2], highlight: '#dac4ff', symbol: '✷',
     confetti: ['#c49cff', '#8cafff', '#f7d3ff', '#eff2ff'],
   },
   spring: {
@@ -55,7 +57,7 @@ const THEMES = {
   },
   romance: {
     sectors: ['#782c47', '#d2879f', '#f0c7bf', '#623047', '#a6496b', '#bd827c'],
-    lightSectors: [1, 2, 5], highlight: '#ffe0d9', symbol: '♥︎',
+    lightSectors: [1, 2, 5], highlight: '#ffe0d9', symbol: '♡',
     confetti: ['#f9b1c4', '#e4799a', '#fff0e1', '#f5beb2'],
   },
   midnight: {
@@ -100,7 +102,8 @@ const drawStatus = document.querySelector('#draw-status');
 const stage = document.querySelector('#stage');
 const disc = document.querySelector('#disc');
 const context = disc.getContext('2d');
-const pointer = document.querySelector('.pointer');
+const pointer = document.querySelector('.pointer-needle');
+const wheelBody = document.querySelector('#wheel-body');
 const wheelValue = document.querySelector('#wheel-value');
 const dialog = document.querySelector('#winner-dialog');
 const winnerNumber = document.querySelector('#winner-number');
@@ -108,6 +111,8 @@ const winnerSymbol = document.querySelector('#winner-symbol');
 const confetti = document.querySelector('#confetti');
 const sound = document.querySelector('#sound');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const audio = createRaffleAudio();
+const confettiShow = createCelebration(confetti, reducedMotion);
 
 let tickets = [];
 let theme = THEMES.classic;
@@ -119,8 +124,7 @@ let rotation = 0;
 let spinning = false;
 let pendingEdits = false;
 let drawCount = 0;
-let audio = null;
-let confettiFrame = 0;
+let activeSpin = null;
 
 function shortLabel(label, limit) {
   const characters = [...label];
@@ -213,6 +217,7 @@ function readyMessage() {
 function refreshControls() {
   spin.disabled = spinning || pendingEdits || tickets.length < 2 || (chosenKey !== null && chosenIndex() < 0);
   settings.disabled = spinning;
+  customFill.inert = spinning;
   count.textContent = tickets.length;
   count.setAttribute('aria-label', `${tickets.length} boletos activos`);
   clearHistory.hidden = drawCount === 0;
@@ -264,61 +269,20 @@ function randomIndex(length) {
   return data[0] % length;
 }
 
-function playTone(frequency, delay, duration, volume, type = 'sine') {
-  if (!audio || audio.state !== 'running' || sound.getAttribute('aria-pressed') !== 'true') return;
-  const at = audio.currentTime + delay;
-  const oscillator = audio.createOscillator();
-  const gain = audio.createGain();
-  oscillator.type = type;
-  oscillator.frequency.value = frequency;
-  gain.gain.setValueAtTime(volume, at);
-  gain.gain.exponentialRampToValueAtTime(.001, at + duration);
-  oscillator.connect(gain).connect(audio.destination);
-  oscillator.start(at);
-  oscillator.stop(at + duration);
-}
-
-function celebrate() {
-  if (reducedMotion.matches) return;
-  const paint = confetti.getContext('2d');
-  const width = confetti.clientWidth;
-  const height = confetti.clientHeight;
-  const density = Math.min(devicePixelRatio || 1, 2);
-  confetti.width = Math.round(width * density);
-  confetti.height = Math.round(height * density);
-  paint.scale(density, density);
-  const particles = Array.from({ length: 108 }, (_, index) => {
-    const side = index % 2 === 0 ? 1 : -1;
-    return {
-      x: width * (side === 1 ? .18 : .82),
-      y: height * .62,
-      vx: side * (60 + Math.random() * 430),
-      vy: -170 - Math.random() * 530,
-      size: 3 + Math.random() * 8,
-      tilt: (Math.random() - .5) * 11,
-      color: theme.confetti[index % theme.confetti.length],
-    };
-  });
-  const startedAt = performance.now();
-  function frame(now) {
-    const time = (now - startedAt) / 1000;
-    paint.clearRect(0, 0, width, height);
-    if (time >= 2.3 || reducedMotion.matches) return;
-    paint.globalAlpha = Math.min(1, (2.3 - time) * 2);
-    for (const particle of particles) {
-      paint.save();
-      paint.translate(particle.x + particle.vx * time, particle.y + particle.vy * time + 295 * time ** 2);
-      paint.rotate(particle.tilt * time);
-      paint.fillStyle = particle.color;
-      paint.fillRect(0, 0, particle.size, particle.size * .56);
-      paint.restore();
-    }
-    confettiFrame = requestAnimationFrame(frame);
-  }
-  confettiFrame = requestAnimationFrame(frame);
+async function startSoundForSpin(spinState) {
+  if (!spinState || !await audio.prepare() || activeSpin !== spinState) return;
+  const elapsed = (performance.now() - spinState.startedAt) / 1000;
+  if (elapsed >= spinState.duration / 1000) return;
+  audio.startSpin(spinState.duration / 1000, elapsed);
+  sound.classList.add('is-playing');
 }
 
 function finishDraw(index) {
+  activeSpin = null;
+  audio.stopSpin();
+  sound.classList.remove('is-playing');
+  wheelBody.style.removeProperty('--wheel-tilt');
+  wheelBody.style.removeProperty('--wheel-sway');
   drawWheel(tickets, index);
   const winner = tickets[index];
   if (tickets.length > 56) wheelValue.textContent = shortLabel(winner, 16);
@@ -332,7 +296,6 @@ function finishDraw(index) {
   row.append(round, value);
   results.prepend(row);
 
-  spinning = false;
   stage.classList.remove('is-spinning');
   stage.classList.add('has-winner');
   const hasNextDraw = tickets.length >= 2 && (chosenKey === null || chosenIndex() >= 0);
@@ -342,10 +305,15 @@ function finishDraw(index) {
   spinLabel.textContent = 'Girar otra vez';
   winnerNumber.textContent = winner;
   winnerNumber.classList.toggle('is-long', winner.length > 9);
-  refreshControls();
-  dialog.showModal();
-  celebrate();
-  [523.25, 659.25, 783.99, 1046.5].forEach((note, step) => playTone(note, step * .105, .58, .09, 'triangle'));
+  function revealWinner() {
+    spinning = false;
+    refreshControls();
+    dialog.showModal();
+    confettiShow.start(theme.confetti);
+    audio.celebrate();
+  }
+  if (reducedMotion.matches) revealWinner();
+  else setTimeout(revealWinner, 560);
 }
 
 function spinWheel() {
@@ -354,13 +322,15 @@ function spinWheel() {
   const slice = FULL_TURN / tickets.length;
   const landingAngle = (FULL_TURN - selected * slice) % FULL_TURN;
   const start = rotation % FULL_TURN;
-  const end = start + FULL_TURN * 7 + (landingAngle - start + FULL_TURN) % FULL_TURN;
+  const end = start + FULL_TURN * 9 + (landingAngle - start + FULL_TURN) % FULL_TURN;
   const startedAt = performance.now();
-  const duration = reducedMotion.matches ? 0 : 4900;
+  const duration = reducedMotion.matches ? 0 : 6100;
+  activeSpin = { startedAt, duration };
+  startSoundForSpin(activeSpin);
   let previousSector = -1;
   let lastTick = -Infinity;
+  let braking = false;
 
-  if (sound.getAttribute('aria-pressed') === 'true') audio?.resume().catch(() => {});
   spinning = true;
   const showTicket = tickets.length > 56;
   wheelValue.classList.toggle('ticket-value', showTicket);
@@ -374,17 +344,26 @@ function spinWheel() {
 
   function frame(now) {
     const time = duration ? Math.min(1, (now - startedAt) / duration) : 1;
-    const progress = 1 - (1 - time) ** 5 * (1 + time * 5);
+    const progress = 1 - (1 - time) ** 4 * (1 + time * 4);
     rotation = start + (end - start) * progress;
     positionWheel();
 
+    if (duration) {
+      const energy = Math.sin(Math.PI * time);
+      wheelBody.style.setProperty('--wheel-tilt', `${22 + energy * (8 + Math.cos(time * 12) * 4)}deg`);
+      wheelBody.style.setProperty('--wheel-sway', `${Math.sin(time * 16) * energy * 8}deg`);
+      if (!braking && time > .65) {
+        braking = true;
+        drawStatus.textContent = 'La ruleta está frenando…';
+      }
+    }
     const sector = Math.round((FULL_TURN - rotation % FULL_TURN) / slice) % tickets.length;
     if (time < 1 && sector !== previousSector && now - lastTick >= 55) {
       previousSector = sector;
       lastTick = now;
       if (showTicket) wheelValue.textContent = shortLabel(tickets[sector], 16);
-      pointer.animate([{ transform: 'translateX(-50%) rotate(-13deg)' }, { transform: 'translateX(-50%)' }], { duration: 130 });
-      playTone(440 + time * 180, 0, .045, .055, 'triangle');
+      pointer.animate([{ transform: 'rotate(-17deg)' }, { transform: 'rotate(5deg)', offset: .52 }, { transform: 'rotate(0deg)' }], { duration: 138, easing: 'ease-out' });
+      audio.tick();
     }
     if (time < 1) {
       requestAnimationFrame(frame);
@@ -499,27 +478,25 @@ clearHistory.addEventListener('click', () => {
   input.focus();
 });
 dialog.addEventListener('close', () => {
-  cancelAnimationFrame(confettiFrame);
-  confetti.getContext('2d').clearRect(0, 0, confetti.width, confetti.height);
+  confettiShow.stop();
+  audio.stopVictory();
   const nextControl = spin.disabled ? (tickets.length >= 2 ? settings : input) : spin;
   nextControl.focus({ preventScroll: true });
 });
-sound.addEventListener('click', async () => {
-  const enabled = sound.getAttribute('aria-pressed') === 'true';
-  if (enabled) {
-    sound.setAttribute('aria-pressed', 'false');
-    return;
-  }
-  try {
-    audio ??= new AudioContext();
-    await audio.resume();
-    sound.setAttribute('aria-pressed', 'true');
-    playTone(660, 0, .16, .055);
-  } catch {
-    sound.setAttribute('aria-pressed', 'false');
-  }
+sound.addEventListener('click', () => {
+  const enabled = sound.getAttribute('aria-pressed') !== 'true';
+  sound.setAttribute('aria-pressed', String(enabled));
+  audio.setEnabled(enabled);
+  if (enabled) startSoundForSpin(activeSpin);
+  else sound.classList.remove('is-playing');
 });
 
 drawWheel([]);
 syncPresetField();
 refreshControls();
+if (!audio.supported) {
+  sound.setAttribute('aria-pressed', 'false');
+  sound.disabled = true;
+  document.querySelector('#sound-label').textContent = 'Sin audio';
+}
+document.querySelector('#open-wheel').disabled = false;
