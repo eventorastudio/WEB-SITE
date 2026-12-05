@@ -1,8 +1,8 @@
 import { buildRange, normalizeLabel, parseTickets, ticketKey } from './tickets.js?v=participants-1';
-import { createRaffleAudio } from './raffle-audio.js?v=studio-1';
+import { createRaffleAudio } from './raffle-audio.js?v=arrangements-1';
 import { createCelebration } from './celebration.js?v=studio-1';
 import { THEMES } from './raffle-themes.js?v=studio-1';
-import { SCORES } from './raffle-scores.js?v=studio-1';
+import { SCORES } from './raffle-scores.js?v=arrangements-1';
 
 const FULL_TURN = Math.PI * 2;
 const TOP = -Math.PI / 2;
@@ -438,7 +438,7 @@ previewTrack.addEventListener('click', async () => {
     return;
   }
   const score = SCORES[themeChoice.value];
-  const duration = score.melody.length * 30 / score.bpm;
+  const duration = score.melody.length * 60 / score.bpm;
   audio.startPreview(score, duration);
   previewTimer = setTimeout(stopThemePreview, duration * 1000);
 });
