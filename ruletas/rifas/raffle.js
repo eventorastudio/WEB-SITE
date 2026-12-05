@@ -1,6 +1,6 @@
 import { buildRange, normalizeLabel, parseTickets } from './tickets.js?v=participants-1';
-import { createRaffleAudio } from './raffle-audio.js?v=christmas-piano-3';
-import { createCelebration } from './celebration.js?v=studio-1';
+import { createRaffleAudio } from './raffle-audio.js?v=winner-show-1';
+import { createCelebration } from './celebration.js?v=winner-show-1';
 import { THEMES } from './raffle-themes.js?v=studio-1';
 import { AUDIO_THEMES } from './raffle-audio-assets.js?v=christmas-piano-3';
 import { activeEntries, emptySession, nextPrize, openRaffleStore, participant, recordDraw, selectedIndex, updateEventPrizes } from './session.js?v=prize-show-1';
@@ -8,7 +8,7 @@ import { installTicketImport } from './ticket-import.js?v=prize-show-1';
 import { installEventEditor } from './event-editor.js?v=prize-show-1';
 import { displayImage } from './event-images.js?v=budget-1';
 import { downloadWinnerCard } from './winner-card.js?v=event-1';
-import { createRaffleLighting, spinMotion } from './raffle-lighting.js?v=prize-show-1';
+import { createRaffleLighting, spinMotion } from './raffle-lighting.js?v=stage-lighting-2';
 
 const FULL_TURN = Math.PI * 2;
 const TOP = -Math.PI / 2;
@@ -112,7 +112,7 @@ const audio = createRaffleAudio({ onState: state => {
   setupSound.textContent = state.enabled ? 'Silenciar' : 'Activar sonido';
 } });
 const confettiShow = createCelebration(confetti, reducedMotion);
-const lighting = createRaffleLighting(stage, document.querySelector('#light-rig'), document.querySelector('#rim-lights'));
+const lighting = createRaffleLighting(stage, document.querySelector('#rim-lights'), reducedMotion);
 
 let session = emptySession();
 let store = null;
@@ -238,7 +238,7 @@ function resetWheel() {
   wheelValue.textContent = theme.symbol;
   wheelValue.classList.remove('ticket-value');
   stage.classList.remove('has-winner');
-  lighting.render(rotation, 0);
+  lighting.reset();
   drawWheel(tickets.map(entry => entry.label));
   positionWheel();
   drawStatus.textContent = readyMessage();
@@ -307,7 +307,6 @@ function updateStageTheme() {
   renderScene(stageScene, theme, 'stage');
   renderScene(winnerScene, theme, 'winner');
   lighting.setTheme(themeName);
-  lighting.render(rotation, 0, stage.classList.contains('has-winner'));
 }
 
 function shortLabel(label, limit) {
@@ -460,11 +459,13 @@ function randomIndex(length) {
 }
 
 function finishDraw(index, draw) {
+  audio.transition('settling');
   wheelBody.style.removeProperty('--wheel-tilt');
   wheelBody.style.removeProperty('--wheel-sway');
   drawWheel(tickets.map(entry => entry.label), index);
   const { winner, prize } = draw;
   if (tickets.length > 56) wheelValue.textContent = shortLabel(winner.label, 16);
+  lighting.winner(tickets.length);
   tickets = activeEntries(session);
   currentWinner = draw;
   renderHistory();
@@ -472,11 +473,10 @@ function finishDraw(index, draw) {
 
   stage.classList.remove('is-spinning');
   stage.classList.add('has-winner');
-  lighting.render(rotation, 0, true);
   const result = prize ? `${winner.label} ganó ${prize.name}.` : `Ganador: ${winner.label}.`;
-  drawStatus.textContent = result;
   spinLabel.textContent = 'Girar otra vez';
   winnerNumber.textContent = winner.label;
+  winnerNumber.classList.toggle('is-name', Boolean(winner.name));
   winnerNumber.classList.toggle('is-long', winner.label.length > 9);
   winnerFolio.hidden = !winner.name;
   winnerFolio.textContent = winner.name ? `Boleto ${winner.code}` : '';
@@ -487,12 +487,14 @@ function finishDraw(index, draw) {
   winnerEventName.textContent = draw.event.name;
   displayImage(winnerLogo, draw.event.logo);
   cardFeedback.hidden = true;
+  dialog.dataset.winnerTheme = draw.theme;
   function revealWinner() {
     spinning = false;
+    drawStatus.textContent = result;
     renderEvent();
     refreshControls();
     dialog.showModal();
-    confettiShow.start(theme.confetti, theme.motes.filter(symbol => symbol !== '·'));
+    confettiShow.start(draw.theme, theme.confetti);
     audio.transition('winner');
   }
   if (reducedMotion.matches) revealWinner();
@@ -553,9 +555,11 @@ async function spinWheel() {
     if (duration) {
       spinProgress.style.transform = `scaleX(${time})`;
       const settle = Math.sin(Math.PI * time);
-      wheelBody.style.setProperty('--wheel-tilt', `${22 + energy * 8 + Math.sin(time * 9) * settle * 2}deg`);
-      wheelBody.style.setProperty('--wheel-sway', `${Math.sin(time * 10) * energy * 8}deg`);
-      lighting.render(rotation, energy);
+      const tilt = 22 + energy * 8 + Math.sin(time * 9) * settle * 2;
+      const sway = Math.sin(time * 10) * energy * 8;
+      wheelBody.style.setProperty('--wheel-tilt', `${tilt}deg`);
+      wheelBody.style.setProperty('--wheel-sway', `${sway}deg`);
+      lighting.spin({ phase: time >= .43 ? 'brake' : 'spin', progress, energy, tilt, sway }, now, time * duration);
       if (!cruising && time >= .17) {
         cruising = true;
         audio.transition('spinning');
@@ -565,7 +569,7 @@ async function spinWheel() {
         audio.transition('brake');
         drawStatus.textContent = 'La ruleta está frenando…';
       }
-      if (braking) audio.motion(energy);
+      if (time < 1) audio.motion(energy);
     }
     const sector = Math.round((FULL_TURN - rotation % FULL_TURN) / slice) % tickets.length;
     if (time < 1 && sector !== previousSector && now - lastTick >= 55) {

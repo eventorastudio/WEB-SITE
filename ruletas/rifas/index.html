@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/ruletas/rifas/raffle.css?v=score-v1">
+  <link rel="stylesheet" href="/ruletas/rifas/raffle.css?v=stage-lighting-2">
   <link rel="stylesheet" href="/ruletas/rifas/event-tools.css?v=prize-show-1">
-  <script src="/ruletas/rifas/raffle.js?v=christmas-piano-3" type="module"></script>
+  <script src="/ruletas/rifas/raffle.js?v=stage-lighting-2" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -241,6 +241,10 @@
               <canvas id="rim-lights" width="560" height="560" aria-hidden="true"></canvas>
               <div class="wheel-face">
                 <canvas id="disc" width="960" height="960" aria-hidden="true"></canvas>
+                <span class="wheel-glass" aria-hidden="true">
+                  <span class="wheel-reflection"></span>
+                  <span class="wheel-focus"></span>
+                </span>
               </div>
             </div>
             <span class="hub" aria-hidden="true"><span id="wheel-value">✦</span></span>
@@ -260,7 +264,11 @@
     <noscript><p>Activa JavaScript en tu navegador para usar la ruleta.</p></noscript>
   </main>
 
-  <dialog id="winner-dialog" aria-labelledby="winner-title" aria-describedby="winner-number">
+  <dialog id="winner-dialog" data-winner-theme="classic" aria-labelledby="winner-title" aria-describedby="winner-number">
+    <div class="winner-atmosphere" aria-hidden="true">
+      <div class="winner-orbits"></div>
+      <div class="winner-sweep"></div>
+    </div>
     <canvas id="confetti" aria-hidden="true"></canvas>
     <div class="winner-card">
       <div class="theme-scene winner-scene" id="winner-scene" aria-hidden="true"></div>
@@ -268,13 +276,15 @@
         <img id="winner-logo" alt="" hidden>
         <span id="winner-event-name"></span>
       </div>
-      <div class="winner-medal" aria-hidden="true"><span id="winner-symbol">✦</span></div>
-      <h2 id="winner-title">¡Tenemos ganador!</h2>
+      <header class="winner-heading">
+        <div class="winner-medal" aria-hidden="true"><span id="winner-symbol">✦</span></div>
+        <h2 id="winner-title">¡Tenemos ganador!</h2>
+      </header>
       <div class="winner-ticket"><p id="winner-number"></p></div>
       <p class="winner-folio" id="winner-folio" hidden></p>
       <div class="winner-prize" id="winner-prize" hidden>
         <img id="winner-prize-photo" alt="" hidden>
-        <strong id="winner-prize-name"></strong>
+        <div><span class="winner-prize-label">Premio</span><strong id="winner-prize-name"></strong></div>
       </div>
       <p class="help" id="card-feedback" role="status" hidden></p>
       <form method="dialog" class="winner-actions">

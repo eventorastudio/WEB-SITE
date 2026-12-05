@@ -1,20 +1,37 @@
 import { AUDIO_CUES, AUDIO_DIRECTORY, AUDIO_THEMES } from './raffle-audio-assets.js?v=christmas-piano-3';
 
 const PREVIEW_SECONDS = 17;
-const LEVELS = {
-  idle: [.65, 0], start: [.76, .58], spinning: [.82, .74],
-  brake: [.58, .47], winner: [.19, 0], return: [.65, 0],
-};
-const CUE_WINDOW = { start: .58, brake: 1.35, winner: 1.5 };
+const SPIN_PHASES = new Set(['start', 'spinning', 'brake']);
+const BED_PHASES = new Set(['idle', 'return']);
+const PHASES = new Set([...SPIN_PHASES, ...BED_PHASES, 'settling', 'winner']);
+const WINNER_WINDOW = 1.5;
+const clampEnergy = value => Math.max(0, Math.min(1, value));
 const gainSmoothing = (gain, to, time, speed) => {
   gain.cancelScheduledValues(time);
   gain.setTargetAtTime(to, time, speed);
 };
 
+function createWheelBuffer(context, tick) {
+  const samples = context.createBuffer(1, Math.round(context.sampleRate * (tick ? .052 : .72)), context.sampleRate);
+  const data = samples.getChannelData(0);
+  let grain = 0;
+  for (let index = 0; index < data.length; index += 1) {
+    const time = index / context.sampleRate;
+    const noise = Math.random() * 2 - 1;
+    grain = .82 * grain + .18 * noise;
+    data[index] = tick
+      ? Math.min(1, time * 1250) * Math.exp(-time * 106) *
+        (.66 * noise + .21 * Math.sin(time * 3015) + .10 * Math.sin(time * 9728))
+      : (.76 * grain + .19 * noise) * (.60 + .40 * Math.cos(2 * Math.PI * index * 49 / data.length) ** 2);
+  }
+  return samples;
+}
+
 export function createRaffleAudio({ onState = () => {} } = {}) {
   const Audio = window.AudioContext || window.webkitAudioContext;
   const supported = typeof Audio === 'function';
   const assets = new Map();
+  const fadingBeds = new Set();
   let context;
   let master;
   let enabled = true;
@@ -31,6 +48,12 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
   let lastCue = '';
   let lastTick = -Infinity;
   let lastMotion = -Infinity;
+  let wheelEnergy = 0;
+  let wheelBuffer;
+  let tickBuffer;
+  let wheelVoice = null;
+  let tickVoice = null;
+  let phaseAudioAt = 0;
   let cue = null;
   let preview = null;
   let previewRequest = 0;
@@ -41,11 +64,13 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
   let suspendedForVisibility;
 
   function state() {
-    const transportTime = graph && context ? Math.max(0, context.currentTime - graph.origin) : 0;
+    const transportTime = graph?.theme === stage ? ambientPosition(graph) : 0;
     return {
       enabled, volume, context: context?.state ?? 'uninitialized',
       theme: stage, phase, lastCue, error: audioError, transportTime,
-      audible: Boolean(context?.state === 'running' && enabled && volume > 0 && ((stage && graph?.theme === stage) || preview)),
+      ambient: graph?.theme === stage && graph.ambient ? 'playing' : 'paused',
+      audible: Boolean(context?.state === 'running' && enabled && volume > 0 &&
+        ((stage && (graph?.ambient || wheelVoice || cue)) || preview)),
       loaded: [...assets].map(([theme, entry]) => ({ theme, stems: [...entry.ready] })),
       preview: preview ? 'playing' : previewPosition.seconds > 0 ? 'paused' : 'stopped',
     };
@@ -97,11 +122,7 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
     return entry.jobs.get(stem);
   }
 
-  function release(source, bus) {
-    source.onended = () => { source.disconnect(); bus.disconnect(); };
-  }
-
-  function voice(data, amount, { loop = 0, start, offset = 0, length, rate = 1 } = {}) {
+  function voice(data, amount, { loop = 0, start, offset = 0, length, rate = 1, filter } = {}) {
     const source = context.createBufferSource();
     const bus = context.createGain();
     const at = start ?? context.currentTime + .012;
@@ -113,9 +134,14 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
       offset %= source.loopEnd;
     }
     bus.gain.value = amount;
-    source.connect(bus);
+    if (filter) source.connect(filter).connect(bus);
+    else source.connect(bus);
     bus.connect(master);
-    release(source, bus);
+    source.onended = () => {
+      source.disconnect();
+      filter?.disconnect();
+      bus.disconnect();
+    };
     source.start(at, offset, length);
     return { source, bus, start: at };
   }
@@ -127,44 +153,103 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
     try { channel.source.stop(now + delay); } catch { /* Audio ended between events. */ }
   }
 
+  function fadeBeforePhase(channel, delay) {
+    if (!channel) return;
+    fadeVoice(channel, delay);
+    phaseAudioAt = Math.max(phaseAudioAt, context.currentTime + delay);
+  }
+
+  function retireBed(channel, delay) {
+    if (!channel) return;
+    const cleanup = channel.source.onended;
+    fadingBeds.add(channel);
+    channel.source.onended = () => {
+      fadingBeds.delete(channel);
+      cleanup();
+    };
+    fadeVoice(channel, delay);
+  }
+
   function stopCue() {
-    fadeVoice(cue, .14);
+    fadeBeforePhase(cue, .075);
     cue = null;
   }
 
-  function renderCue(kind, elapsed = 0, rate = 1, level = .81) {
+  function renderWinner(elapsed) {
     if (!enabled || context?.state !== 'running' || !graph?.cues || graph.theme !== stage) return false;
-    const [offset, duration] = AUDIO_CUES[kind];
+    const [offset, duration] = AUDIO_CUES.winner;
     const length = Math.min(duration - elapsed, graph.cues.duration - offset - elapsed);
     if (length < .035) return false;
-    const channel = voice(graph.cues, level, { offset: offset + elapsed, length, rate });
-    if (kind !== 'tick') {
-      stopCue();
-      cue = channel;
-      if (kind === 'winner') {
-        const cleanup = channel.source.onended;
-        channel.source.onended = () => {
-          cleanup();
-          if (cue !== channel) return;
-          cue = null;
-          transition('return');
-        };
-      }
-      lastCue = kind;
+    stopCue();
+    const channel = voice(graph.cues, .84, {
+      start: Math.max(context.currentTime + .012, phaseAudioAt), offset: offset + elapsed, length,
+    });
+    cue = channel;
+    const cleanup = channel.source.onended;
+    channel.source.onended = () => {
+      cleanup();
+      if (cue !== channel) return;
+      cue = null;
       sendState();
-    }
+    };
+    lastCue = 'winner';
+    sendState();
     return true;
   }
 
+  function ambientPosition(track) {
+    return track.offset + (track.ambient ? Math.max(0, context.currentTime - track.ambient.start) : 0);
+  }
+
+  function pauseAmbient(track) {
+    if (!track?.ambient) return;
+    track.offset = ambientPosition(track) % track.loop;
+    fadeBeforePhase(track.ambient, .052);
+    track.ambient = null;
+  }
+
+  function playAmbient(track) {
+    if (!track.ambient && enabled && context.state === 'running') {
+      const start = Math.max(context.currentTime + .018, phaseAudioAt);
+      track.ambient = voice(track.data, 0, { loop: track.loop, offset: track.offset, start });
+    }
+    if (track.ambient) gainSmoothing(track.ambient.bus.gain, .65,
+      Math.max(track.ambient.start, context.currentTime), .19);
+  }
+
+  function playWheel() {
+    if (!stage || !enabled || wheelVoice || context?.state !== 'running') return;
+    wheelBuffer ??= createWheelBuffer(context, false);
+    const filter = context.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 520 + wheelEnergy * 1060;
+    filter.Q.value = .8;
+    const start = Math.max(context.currentTime + .012, phaseAudioAt);
+    wheelVoice = { ...voice(wheelBuffer, 0, { loop: wheelBuffer.duration, start, filter }), filter };
+  }
+
+  function stopWheel() {
+    fadeBeforePhase(wheelVoice, .055);
+    fadeBeforePhase(tickVoice, .028);
+    wheelVoice = null;
+    tickVoice = null;
+  }
+
   function applyPhase() {
-    if (!graph || graph.theme !== stage || !context) return;
-    const [base, movement] = LEVELS[phase];
-    const now = context.currentTime;
-    gainSmoothing(graph.ambient.bus.gain, base, now, phase === 'winner' ? .075 : .22);
-    if (graph.motion) gainSmoothing(graph.motion.bus.gain, movement, now, .17);
-    if (heardPhase === phaseId || !(phase in CUE_WINDOW)) return;
+    if (!context) return;
+    if (BED_PHASES.has(phase)) {
+      if (stage && graph?.theme === stage) playAmbient(graph);
+      return;
+    }
+    pauseAmbient(graph);
+    for (const fading of fadingBeds) fadeBeforePhase(fading, .052);
+    if (SPIN_PHASES.has(phase)) {
+      playWheel();
+      return;
+    }
+    if (phase !== 'winner' || heardPhase === phaseId) return;
     const elapsed = Math.max(0, (performance.now() - phaseAt) / 1000);
-    if (elapsed <= CUE_WINDOW[phase] && renderCue(phase, elapsed)) heardPhase = phaseId;
+    if (elapsed <= WINNER_WINDOW && renderWinner(elapsed)) heardPhase = phaseId;
   }
 
   function loadingError(error) {
@@ -173,36 +258,25 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
     sendState();
   }
 
-  function addLayers(next) {
+  function loadWinner(next) {
+    if (next.cues || next.loadingWinner) return;
     const key = next.theme;
-    const request = stem => {
-      if (next[stem] || next.pending.has(stem)) return;
-      next.pending.add(stem);
-      void buffer(key, stem).then(data => {
-        if (next !== graph || stage !== key) return;
-        if (stem === 'cues') next.cues = data;
-        else {
-          const start = context.currentTime + .025;
-          const loop = AUDIO_THEMES[key].motion;
-          next.motion = voice(data, 0, { loop, start, offset: Math.max(0, start - next.origin) });
-        }
-        applyPhase();
-        sendState();
-      }).catch(error => {
-        if (next === graph && stage === key) loadingError(error);
-      }).finally(() => next.pending.delete(stem));
-    };
-    request('motion');
-    request('cues');
+    next.loadingWinner = true;
+    void buffer(key, 'cues').then(data => {
+      if (next !== graph || stage !== key) return;
+      next.cues = data;
+      applyPhase();
+      sendState();
+    }).catch(error => {
+      if (next === graph && stage === key) loadingError(error);
+    }).finally(() => { next.loadingWinner = false; });
   }
 
   function syncStage() {
     if (!stage || !enabled || context?.state !== 'running') return Promise.resolve(false);
     if (graph?.theme === stage) {
-      if (audioError) {
-        audioError = '';
-        addLayers(graph);
-      }
+      audioError = '';
+      loadWinner(graph);
       applyPhase();
       return Promise.resolve(true);
     }
@@ -214,13 +288,9 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
     token.ready = buffer(key, 'ambient').then(data => {
       if (loadingStage !== token || stage !== key || !enabled || context.state !== 'running') return false;
       const previous = graph;
-      const start = context.currentTime + .025;
-      const origin = start - stageOffset;
-      graph = { theme: key, origin, pending: new Set(),
-        ambient: voice(data, 0, { loop: AUDIO_THEMES[key].ambient, start, offset: stageOffset }) };
-      fadeVoice(previous?.ambient, .63);
-      fadeVoice(previous?.motion, .40);
-      addLayers(graph);
+      graph = { theme: key, data, loop: Math.min(AUDIO_THEMES[key].ambient, data.duration), offset: stageOffset };
+      retireBed(previous?.ambient, .63);
+      loadWinner(graph);
       applyPhase();
       prune();
       sendState();
@@ -265,14 +335,19 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
   }
 
   function transition(next) {
-    if (!(next in LEVELS)) throw new TypeError(`Unknown audio phase: ${next}`);
+    if (!PHASES.has(next)) throw new TypeError(`Unknown audio phase: ${next}`);
     if (phase === next && next !== 'start' && next !== 'winner') return;
     clearTimeout(phaseTimer);
     phase = next;
     phaseAt = performance.now();
     phaseId += 1;
-    if (next === 'idle' || next === 'return') stopCue();
-    if (next === 'winner') phaseTimer = setTimeout(() => transition('return'), AUDIO_CUES.winner[1] * 1000 + 120);
+    if (next === 'start') {
+      wheelEnergy = 0;
+      lastTick = -Infinity;
+      lastMotion = -Infinity;
+    }
+    if (!SPIN_PHASES.has(next)) stopWheel();
+    if (next !== 'winner') stopCue();
     if (next === 'return') phaseTimer = setTimeout(() => transition('idle'), 1100);
     applyPhase();
     sendState();
@@ -288,6 +363,7 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
       phase = 'idle';
       lastCue = '';
       phaseId += 1;
+      stopWheel();
       stopCue();
       prune();
     }
@@ -302,13 +378,12 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
     phase = 'idle';
     phaseId += 1;
     lastCue = '';
+    stopWheel();
     stopCue();
     if (retainBed && graph) {
-      gainSmoothing(graph.ambient.bus.gain, .24, context.currentTime, .15);
-      if (graph.motion) gainSmoothing(graph.motion.bus.gain, 0, context.currentTime, .12);
+      if (graph.ambient) gainSmoothing(graph.ambient.bus.gain, .24, context.currentTime, .15);
     } else {
-      fadeVoice(graph?.ambient, .32);
-      fadeVoice(graph?.motion, .23);
+      retireBed(graph?.ambient, .32);
       graph = null;
     }
     prune();
@@ -319,12 +394,12 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
     previewRequest += 1;
     if (preview) {
       if (!reset) previewPosition.seconds += Math.max(0, context.currentTime - preview.start);
-      fadeVoice(preview, .20);
+      retireBed(preview, .20);
       previewFadeUntil = context.currentTime + .20;
       preview = null;
     }
     if (reset || previewPosition.seconds >= PREVIEW_SECONDS - .08) previewPosition = { theme: null, seconds: 0 };
-    if (!stage && graph) gainSmoothing(graph.ambient.bus.gain, .24, context.currentTime, .13);
+    if (!stage && graph?.ambient) gainSmoothing(graph.ambient.bus.gain, .24, context.currentTime, .13);
     prune();
     sendState();
   }
@@ -342,7 +417,7 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
       const remaining = PREVIEW_SECONDS - previewPosition.seconds;
       const start = Math.max(context.currentTime + .012, previewFadeUntil);
       const channel = voice(decoded, 0, { start, offset, length: remaining });
-      if (!stage && graph) gainSmoothing(graph.ambient.bus.gain, 0, context.currentTime, .065);
+      if (!stage && graph?.ambient) gainSmoothing(graph.ambient.bus.gain, 0, context.currentTime, .065);
       channel.bus.gain.setValueAtTime(0, channel.start);
       channel.bus.gain.linearRampToValueAtTime(.77, channel.start + Math.min(.23, remaining / 2));
       channel.bus.gain.setValueAtTime(.77, channel.start + remaining - Math.min(.085, remaining / 3));
@@ -365,26 +440,42 @@ export function createRaffleAudio({ onState = () => {} } = {}) {
   }
 
   function tick(energy) {
-    if (!['start', 'spinning', 'brake'].includes(phase) || context?.state !== 'running') return;
+    if (!stage || !enabled || !SPIN_PHASES.has(phase) || context?.state !== 'running') return;
     const now = context.currentTime;
-    if (now - lastTick < .09) return;
+    if (now - lastTick < .067) return;
     lastTick = now;
-    const speed = Math.max(0, Math.min(1, energy));
-    renderCue('tick', 0, .8 + speed * .42, .20 + (1 - speed) * .18);
+    const speed = clampEnergy(energy);
+    tickBuffer ??= createWheelBuffer(context, true);
+    const channel = voice(tickBuffer, .25 + (1 - speed) * .14, {
+      start: Math.max(now + .012, phaseAudioAt), rate: .86 + speed * .31,
+    });
+    tickVoice = channel;
+    const cleanup = channel.source.onended;
+    channel.source.onended = () => {
+      cleanup();
+      if (tickVoice === channel) tickVoice = null;
+    };
   }
 
   function motion(energy) {
-    if (phase !== 'brake' || !graph?.motion || graph.theme !== stage || context?.state !== 'running') return;
-    const now = context.currentTime;
-    if (now - lastMotion < .10) return;
+    wheelEnergy = clampEnergy(energy);
+    if (!SPIN_PHASES.has(phase) || context?.state !== 'running') return;
+    playWheel();
+    if (!wheelVoice) return;
+    const now = Math.max(context.currentTime, wheelVoice.start);
+    if (now - lastMotion < .048) return;
     lastMotion = now;
-    gainSmoothing(graph.motion.bus.gain, .27 + .28 * energy, now, .17);
+    const speed = wheelEnergy;
+    gainSmoothing(wheelVoice.bus.gain, speed * .52, now, .050);
+    gainSmoothing(wheelVoice.filter.frequency, 440 + speed * 1160, now, .075);
+    gainSmoothing(wheelVoice.source.playbackRate, .61 + speed * 1.04, now, .068);
   }
 
   function setEnabled(value) {
     enabled = Boolean(value);
     if (!enabled) {
       stopPreview(false);
+      stopWheel();
       stopCue();
     } else if (context?.state === 'running') void syncStage();
     setMaster();
