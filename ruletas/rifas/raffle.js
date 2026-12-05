@@ -1,8 +1,13 @@
-import { buildRange, normalizeLabel, parseTickets, ticketKey } from './tickets.js?v=participants-1';
+import { buildRange, normalizeLabel, parseTickets } from './tickets.js?v=participants-1';
 import { createRaffleAudio } from './raffle-audio.js?v=arrangements-1';
 import { createCelebration } from './celebration.js?v=studio-1';
 import { THEMES } from './raffle-themes.js?v=studio-1';
 import { SCORES } from './raffle-scores.js?v=arrangements-1';
+import { activeEntries, emptySession, nextPrize, openRaffleStore, participant, recordDraw, selectedIndex } from './session.js?v=event-1';
+import { installTicketImport } from './ticket-import.js?v=event-1';
+import { installEventEditor } from './event-editor.js?v=event-1';
+import { displayImage } from './event-images.js?v=event-1';
+import { downloadWinnerCard } from './winner-card.js?v=event-1';
 
 const FULL_TURN = Math.PI * 2;
 const TOP = -Math.PI / 2;
@@ -71,23 +76,165 @@ const winnerNumber = document.querySelector('#winner-number');
 const winnerSymbol = document.querySelector('#winner-symbol');
 const confetti = document.querySelector('#confetti');
 const sound = document.querySelector('#sound');
+const eventButton = document.querySelector('#edit-event');
+const importButton = document.querySelector('#import-tickets');
+const sessionStatus = document.querySelector('#session-status');
+const importSummary = document.querySelector('#import-summary');
+const importSource = document.querySelector('#import-source');
+const importedList = document.querySelector('#imported-list');
+const stageBrand = document.querySelector('#stage-brand');
+const stageLogo = document.querySelector('#stage-logo');
+const stageEventName = document.querySelector('#stage-event-name');
+const stagePrize = document.querySelector('#stage-prize');
+const stagePrizePhoto = document.querySelector('#stage-prize-photo');
+const stagePrizeOrder = document.querySelector('#stage-prize-order');
+const stagePrizeName = document.querySelector('#stage-prize-name');
+const winnerFolio = document.querySelector('#winner-folio');
+const winnerBrand = document.querySelector('#winner-brand');
+const winnerEventName = document.querySelector('#winner-event-name');
+const winnerLogo = document.querySelector('#winner-logo');
+const winnerPrize = document.querySelector('#winner-prize');
+const winnerPrizeName = document.querySelector('#winner-prize-name');
+const winnerPrizePhoto = document.querySelector('#winner-prize-photo');
+const downloadWinner = document.querySelector('#download-winner');
+const cardFeedback = document.querySelector('#card-feedback');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const audio = createRaffleAudio();
 const confettiShow = createCelebration(confetti, reducedMotion);
 
+let session = emptySession();
+let store = null;
+let saveQueue = Promise.resolve();
+let sessionConflict = false;
+let committingDraw = false;
 let tickets = [];
 let theme = THEMES.classic;
 let themeName = 'classic';
-let chosenLabel = null;
-let chosenKey = null;
 let wheelSnapshot = { labels: [], selected: -1 };
 let rotation = 0;
 let spinning = false;
-let pendingEdits = false;
-let drawCount = 0;
 let activeSpin = null;
 let previewTimer = 0;
 let previewRun = 0;
+let currentWinner = null;
+
+function showSaveStatus(text, error = false) {
+  sessionStatus.hidden = false;
+  sessionStatus.dataset.error = String(error);
+  sessionStatus.textContent = text;
+}
+
+function saveSnapshot(state = session) {
+  if (!store) return Promise.resolve(true);
+  const snapshot = structuredClone(state);
+  const operation = saveQueue.then(async () => {
+    if (sessionConflict) return false;
+    try {
+      await store.save(snapshot);
+      showSaveStatus('Guardado en este navegador');
+      return true;
+    } catch (error) {
+      sessionConflict = Boolean(error.conflict);
+      showSaveStatus(sessionConflict ? error.message : 'No se pudo guardar. Revisa el almacenamiento del navegador e inténtalo de nuevo.', true);
+      refreshControls();
+      return false;
+    }
+  });
+  saveQueue = operation;
+  return operation;
+}
+
+function renderEvent() {
+  const { event, winners } = session;
+  stageBrand.hidden = !event.name && !event.logo;
+  stageEmblem.hidden = !stageBrand.hidden;
+  stageEventName.textContent = event.name;
+  displayImage(stageLogo, event.logo);
+  const prize = nextPrize(session);
+  stagePrize.hidden = !event.prizes.length;
+  stagePrizeOrder.textContent = prize
+    ? `Premio ${winners.filter(draw => draw.prize).length + 1} de ${event.prizes.length}`
+    : 'Sorteo de premios completo';
+  stagePrizeName.textContent = prize?.name ?? 'Todos los premios fueron entregados';
+  displayImage(stagePrizePhoto, prize?.photo);
+}
+
+function renderImportedList() {
+  const { source } = session;
+  importSummary.hidden = source.kind !== 'import';
+  if (importSummary.hidden) return;
+  importSource.textContent = source.file;
+  const active = new Set(tickets.map(entry => entry.id));
+  const rows = source.entries.slice(0, 12).map(entry => {
+    const row = document.createElement('div');
+    const code = document.createElement('strong');
+    const person = document.createElement('span');
+    code.textContent = entry.code;
+    person.textContent = entry.name || '—';
+    if (!active.has(entry.id)) row.dataset.retired = 'true';
+    row.append(code, person);
+    return row;
+  });
+  if (source.entries.length > rows.length) {
+    const more = document.createElement('p');
+    more.className = 'help';
+    more.textContent = `Vista de ${rows.length} de ${source.entries.length} boletos.`;
+    rows.push(more);
+  }
+  importedList.replaceChildren(...rows);
+}
+
+async function saveCard(draw, button, status) {
+  button.disabled = true;
+  status.hidden = false;
+  status.textContent = 'Preparando tarjeta…';
+  try {
+    await downloadWinnerCard(draw);
+    status.textContent = 'Tarjeta descargada.';
+  } catch {
+    status.textContent = 'No se pudo generar la tarjeta. Inténtalo de nuevo.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function renderHistory() {
+  results.replaceChildren(...[...session.winners].reverse().map(draw => {
+    const row = document.createElement('li');
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    const detail = document.createElement('span');
+    const download = document.createElement('button');
+    title.textContent = draw.winner.label;
+    detail.textContent = [
+      draw.prize?.name ?? `Sorteo ${draw.round}`,
+      draw.winner.name ? `Boleto ${draw.winner.code}` : '',
+    ].filter(Boolean).join(' · ');
+    download.type = 'button';
+    download.className = 'text-button history-download';
+    download.setAttribute('aria-label', `Descargar tarjeta de ${draw.winner.label}`);
+    download.textContent = 'Tarjeta ↓';
+    download.addEventListener('click', () => saveCard(draw, download, sessionStatus));
+    info.append(title, detail);
+    row.append(info, download);
+    return row;
+  }));
+}
+
+function resetWheel() {
+  tickets = activeEntries(session);
+  rotation = 0;
+  spinLabel.textContent = 'Girar ruleta';
+  wheelValue.textContent = theme.symbol;
+  wheelValue.classList.remove('ticket-value');
+  stage.classList.remove('has-winner');
+  drawWheel(tickets.map(entry => entry.label));
+  positionWheel();
+  drawStatus.textContent = readyMessage();
+  renderImportedList();
+  renderEvent();
+  refreshControls();
+}
 
 function renderScene(node, selected, layout) {
   const layer = document.createDocumentFragment();
@@ -225,50 +372,56 @@ function positionWheel() {
 }
 
 function chosenIndex() {
-  return tickets.findIndex(ticket => ticketKey(ticket) === chosenKey);
+  return selectedIndex(tickets, session.chosen);
+}
+
+function hasEnoughTickets() {
+  return tickets.length >= 2 || (tickets.length === 1 && session.source.entries.length >= 2 && Boolean(nextPrize(session)));
 }
 
 function readyMessage() {
-  if (pendingEdits) return 'Hay cambios en la lista de boletos.';
-  if (tickets.length < 2) return 'Carga al menos dos boletos para comenzar.';
-  if (chosenKey !== null && chosenIndex() < 0) return 'Revisa los boletos o la configuración para continuar.';
+  if (sessionConflict) return 'Recarga para recuperar la sesión de la otra pestaña.';
+  if (session.pendingEdits) return 'Hay cambios en la lista de boletos.';
+  if (session.event.prizes.length && !nextPrize(session)) return 'Todos los premios fueron entregados. Agrega otro o reinicia el sorteo.';
+  if (!hasEnoughTickets()) return 'Carga al menos dos boletos activos para comenzar.';
+  if (session.chosen !== null && chosenIndex() < 0) return 'Revisa los boletos o la configuración para continuar.';
   return 'Todo listo para girar.';
 }
 
 function refreshControls() {
-  spin.disabled = spinning || pendingEdits || tickets.length < 2 || (chosenKey !== null && chosenIndex() < 0);
-  settings.disabled = spinning;
-  customFill.inert = spinning;
+  const locked = spinning || sessionConflict;
+  spin.disabled = locked || session.pendingEdits || !hasEnoughTickets()
+    || (session.chosen !== null && chosenIndex() < 0)
+    || (session.event.prizes.length > 0 && !nextPrize(session));
+  settings.disabled = locked;
+  eventButton.disabled = locked;
+  importButton.disabled = locked;
+  sound.disabled = committingDraw || !audio.supported;
+  customFill.inert = locked;
   count.textContent = tickets.length;
   count.setAttribute('aria-label', `${tickets.length} boletos activos`);
-  clearHistory.hidden = drawCount === 0;
-  clearHistory.disabled = spinning;
-  emptyHistory.hidden = drawCount > 0;
-  for (const control of [input, apply, example, exclude, ...quickButtons, ...rangeForm.elements]) control.disabled = spinning;
-  rangeWidth.disabled = spinning || rangeType.value === 'alphabetic';
+  clearHistory.hidden = session.winners.length === 0;
+  clearHistory.disabled = locked;
+  emptyHistory.hidden = session.winners.length > 0;
+  for (const control of [input, apply, example, exclude, ...quickButtons, ...rangeForm.elements]) control.disabled = locked;
+  rangeWidth.disabled = locked || rangeType.value === 'alphabetic';
 }
 
 function loadTickets(text = input.value, errorFeedback = feedback) {
   try {
     const { labels, duplicates } = parseTickets(text);
     input.value = text;
-    tickets = labels;
-    rotation = 0;
-    pendingEdits = false;
-    spinLabel.textContent = 'Girar ruleta';
-    wheelValue.textContent = theme.symbol;
-    wheelValue.classList.remove('ticket-value');
-    stage.classList.remove('has-winner');
+    session.source = { kind: 'manual', file: '', entries: labels.map(label => participant(label)) };
+    session.draft = text;
+    session.pendingEdits = false;
     input.removeAttribute('aria-invalid');
     feedback.dataset.error = 'false';
     feedback.textContent = duplicates
       ? `${duplicates} ${duplicates === 1 ? 'repetición omitida' : 'repeticiones omitidas'}.`
       : '';
-    drawWheel(tickets);
-    positionWheel();
-    drawStatus.textContent = readyMessage();
     rangeFeedback.textContent = '';
-    refreshControls();
+    resetWheel();
+    saveSnapshot();
     return true;
   } catch (error) {
     errorFeedback.dataset.error = 'true';
@@ -290,44 +443,47 @@ function randomIndex(length) {
   return data[0] % length;
 }
 
-async function startSoundForSpin(spinState) {
-  if (!spinState || !await audio.prepare() || activeSpin !== spinState) return;
+async function startSoundForSpin(spinState, readiness) {
+  if (!spinState || !await (readiness ?? audio.prepare()) || activeSpin !== spinState || !session.sound) return;
   const elapsed = (performance.now() - spinState.startedAt) / 1000;
   if (elapsed >= spinState.duration / 1000) return;
   audio.startSpin(SCORES[spinState.themeName], spinState.duration / 1000, elapsed);
   sound.classList.add('is-playing');
 }
 
-function finishDraw(index) {
+function finishDraw(index, draw) {
   activeSpin = null;
   audio.stopSpin();
   sound.classList.remove('is-playing');
   wheelBody.style.removeProperty('--wheel-tilt');
   wheelBody.style.removeProperty('--wheel-sway');
-  drawWheel(tickets, index);
-  const winner = tickets[index];
-  if (tickets.length > 56) wheelValue.textContent = shortLabel(winner, 16);
-  if (exclude.checked) tickets.splice(index, 1);
-  drawCount += 1;
-  const row = document.createElement('li');
-  const round = document.createElement('span');
-  const value = document.createElement('strong');
-  round.textContent = `Sorteo ${drawCount}`;
-  value.textContent = winner;
-  row.append(round, value);
-  results.prepend(row);
+  drawWheel(tickets.map(entry => entry.label), index);
+  const { winner, prize } = draw;
+  if (tickets.length > 56) wheelValue.textContent = shortLabel(winner.label, 16);
+  tickets = activeEntries(session);
+  currentWinner = draw;
+  renderHistory();
+  renderImportedList();
 
   stage.classList.remove('is-spinning');
   stage.classList.add('has-winner');
-  const hasNextDraw = tickets.length >= 2 && (chosenKey === null || chosenIndex() >= 0);
-  drawStatus.textContent = hasNextDraw
-    ? `Ganó el boleto ${winner}.`
-    : `Ganó el boleto ${winner}. ${readyMessage()}`;
+  const result = prize ? `${winner.label} ganó ${prize.name}.` : `Ganador: ${winner.label}.`;
+  drawStatus.textContent = result;
   spinLabel.textContent = 'Girar otra vez';
-  winnerNumber.textContent = winner;
-  winnerNumber.classList.toggle('is-long', winner.length > 9);
+  winnerNumber.textContent = winner.label;
+  winnerNumber.classList.toggle('is-long', winner.label.length > 9);
+  winnerFolio.hidden = !winner.name;
+  winnerFolio.textContent = winner.name ? `Boleto ${winner.code}` : '';
+  winnerPrize.hidden = !prize;
+  winnerPrizeName.textContent = prize?.name ?? '';
+  displayImage(winnerPrizePhoto, prize?.photo);
+  winnerBrand.hidden = !draw.event.name && !draw.event.logo;
+  winnerEventName.textContent = draw.event.name;
+  displayImage(winnerLogo, draw.event.logo);
+  cardFeedback.hidden = true;
   function revealWinner() {
     spinning = false;
+    renderEvent();
     refreshControls();
     dialog.showModal();
     confettiShow.start(theme.confetti, theme.motes.filter(symbol => symbol !== '·'));
@@ -337,9 +493,24 @@ function finishDraw(index) {
   else setTimeout(revealWinner, 560);
 }
 
-function spinWheel() {
+async function spinWheel() {
   if (spin.disabled) return;
-  const selected = chosenKey === null ? randomIndex(tickets.length) : chosenIndex();
+  const selected = session.chosen === null ? randomIndex(tickets.length) : chosenIndex();
+  const preparation = audio.prepare();
+  spinning = true;
+  committingDraw = true;
+  refreshControls();
+  drawStatus.textContent = 'Preparando el sorteo…';
+  const { draw, snapshot } = recordDraw(session, tickets[selected], crypto.randomUUID(), Date.now());
+  if (!await saveSnapshot(snapshot)) {
+    committingDraw = false;
+    spinning = false;
+    drawStatus.textContent = 'El giro no comenzó porque la sesión no se pudo guardar.';
+    refreshControls();
+    return;
+  }
+  session = snapshot;
+  committingDraw = false;
   const slice = FULL_TURN / tickets.length;
   const landingAngle = (FULL_TURN - selected * slice) % FULL_TURN;
   const start = rotation % FULL_TURN;
@@ -347,16 +518,15 @@ function spinWheel() {
   const startedAt = performance.now();
   const duration = reducedMotion.matches ? 0 : 6100;
   activeSpin = { startedAt, duration, themeName };
-  startSoundForSpin(activeSpin);
+  startSoundForSpin(activeSpin, preparation);
   let previousSector = -1;
   let lastTick = -Infinity;
   let braking = false;
 
-  spinning = true;
   const showTicket = tickets.length > 56;
   wheelValue.classList.toggle('ticket-value', showTicket);
-  wheelValue.textContent = showTicket ? shortLabel(tickets[0], 16) : theme.symbol;
-  drawWheel(tickets);
+  wheelValue.textContent = showTicket ? shortLabel(tickets[0].label, 16) : theme.symbol;
+  drawWheel(tickets.map(entry => entry.label));
   stage.classList.remove('has-winner');
   stage.classList.add('is-spinning');
   spinProgress.style.transform = 'scaleX(0)';
@@ -384,7 +554,7 @@ function spinWheel() {
     if (time < 1 && sector !== previousSector && now - lastTick >= 55) {
       previousSector = sector;
       lastTick = now;
-      if (showTicket) wheelValue.textContent = shortLabel(tickets[sector], 16);
+      if (showTicket) wheelValue.textContent = shortLabel(tickets[sector].label, 16);
       pointer.animate([{ transform: 'rotate(-17deg)' }, { transform: 'rotate(5deg)', offset: .52 }, { transform: 'rotate(0deg)' }], { duration: 138, easing: 'ease-out' });
       audio.tick();
     }
@@ -393,7 +563,7 @@ function spinWheel() {
     } else {
       rotation = landingAngle;
       positionWheel();
-      finishDraw(selected);
+      finishDraw(selected, draw);
     }
   }
   requestAnimationFrame(frame);
@@ -450,20 +620,20 @@ setupForm.addEventListener('submit', event => {
     presetNumber.reportValidity();
     return;
   }
-  chosenLabel = preset;
-  chosenKey = preset === null ? null : ticketKey(preset);
   themeName = themeChoice.value;
   theme = THEMES[themeName];
+  session = { ...session, chosen: preset, theme: themeName, opened: true };
   updateStageTheme();
   drawWheel(wheelSnapshot.labels, wheelSnapshot.selected);
   drawStatus.textContent = readyMessage();
   refreshControls();
+  saveSnapshot();
   showRaffle();
 });
 settings.addEventListener('click', () => {
-  modeChoice.value = chosenLabel === null ? 'random' : 'preset';
+  modeChoice.value = session.chosen === null ? 'random' : 'preset';
   themeChoice.value = themeName;
-  presetNumber.value = chosenLabel ?? '';
+  presetNumber.value = session.chosen ?? '';
   presetNumber.setCustomValidity('');
   syncPresetField();
   updateThemePreview();
@@ -476,12 +646,14 @@ settings.addEventListener('click', () => {
 cancelSetup.addEventListener('click', showRaffle);
 
 input.addEventListener('input', () => {
-  pendingEdits = true;
+  session.pendingEdits = true;
+  session.draft = input.value;
   input.removeAttribute('aria-invalid');
   feedback.dataset.error = 'false';
   feedback.textContent = 'Carga los boletos para aplicar los cambios.';
   drawStatus.textContent = 'Hay cambios en la lista de boletos.';
   refreshControls();
+  saveSnapshot();
 });
 form.addEventListener('submit', event => {
   event.preventDefault();
@@ -521,36 +693,92 @@ rangeForm.addEventListener('submit', event => {
 });
 spin.addEventListener('click', spinWheel);
 clearHistory.addEventListener('click', () => {
-  drawCount = 0;
-  results.replaceChildren();
-  refreshControls();
-  input.focus();
+  if (!window.confirm('¿Reiniciar el sorteo? Se borrará el historial y todos los boletos y premios volverán a estar disponibles.')) return;
+  session.winners = [];
+  renderHistory();
+  resetWheel();
+  saveSnapshot();
+  if (!spin.disabled) spin.focus();
 });
 dialog.addEventListener('close', () => {
   confettiShow.stop();
   audio.stopVictory();
-  const nextControl = spin.disabled ? (tickets.length >= 2 ? settings : input) : spin;
+  if (spin.disabled) drawStatus.textContent = readyMessage();
+  const nextControl = spin.disabled ? (tickets.length ? eventButton : input) : spin;
   nextControl.focus({ preventScroll: true });
 });
 sound.addEventListener('click', () => {
   const enabled = sound.getAttribute('aria-pressed') !== 'true';
   sound.setAttribute('aria-pressed', String(enabled));
   audio.setEnabled(enabled);
+  session.sound = enabled;
+  saveSnapshot();
   if (enabled) startSoundForSpin(activeSpin);
   else sound.classList.remove('is-playing');
 });
 
-drawWheel([]);
-syncPresetField();
-refreshControls();
-for (const swatch of document.querySelectorAll('.swatch[data-preview]')) {
-  swatch.textContent = THEMES[swatch.dataset.preview].stickers[0];
+exclude.addEventListener('change', () => {
+  session.exclude = exclude.checked;
+  saveSnapshot();
+});
+downloadWinner.addEventListener('click', () => {
+  if (currentWinner) saveCard(currentWinner, downloadWinner, cardFeedback);
+});
+for (const close of document.querySelectorAll('[data-close-dialog]')) {
+  close.addEventListener('click', () => close.closest('dialog').close());
 }
-updateThemePreview();
-if (!audio.supported) {
-  sound.setAttribute('aria-pressed', 'false');
-  sound.disabled = true;
-  document.querySelector('#sound-label').textContent = 'Sin audio';
-  previewTrack.hidden = true;
-} else previewTrack.disabled = false;
-document.querySelector('#open-wheel').disabled = false;
+installTicketImport((entries, file, sheet) => {
+  session.source = { kind: 'import', file, sheet, entries };
+  session.draft = '';
+  session.pendingEdits = false;
+  input.value = '';
+  input.removeAttribute('aria-invalid');
+  feedback.dataset.error = 'false';
+  feedback.textContent = 'Lista importada.';
+  resetWheel();
+  saveSnapshot();
+});
+installEventEditor(() => session, event => {
+  session.event = event;
+  renderEvent();
+  drawStatus.textContent = readyMessage();
+  refreshControls();
+  saveSnapshot();
+});
+
+async function initialize() {
+  try {
+    const candidate = openRaffleStore();
+    session = await candidate.load();
+    store = candidate;
+    if (session.opened) showSaveStatus('Sesión recuperada');
+  } catch {
+    showSaveStatus('Guardado no disponible en este navegador. La sesión actual se perderá al cerrar.', true);
+  }
+  themeName = THEMES[session.theme] ? session.theme : 'classic';
+  theme = THEMES[themeName];
+  themeChoice.value = themeName;
+  modeChoice.value = session.chosen === null ? 'random' : 'preset';
+  presetNumber.value = session.chosen ?? '';
+  exclude.checked = session.exclude;
+  input.value = session.draft;
+  sound.setAttribute('aria-pressed', String(audio.supported && session.sound));
+  audio.setEnabled(session.sound);
+  if (!audio.supported) {
+    sound.disabled = true;
+    document.querySelector('#sound-label').textContent = 'Sin audio';
+    previewTrack.hidden = true;
+  } else previewTrack.disabled = false;
+  for (const swatch of document.querySelectorAll('.swatch[data-preview]')) {
+    swatch.textContent = THEMES[swatch.dataset.preview].stickers[0];
+  }
+  syncPresetField();
+  updateThemePreview();
+  updateStageTheme();
+  resetWheel();
+  renderHistory();
+  document.querySelector('#open-wheel').disabled = false;
+  if (session.opened) showRaffle();
+}
+
+initialize();

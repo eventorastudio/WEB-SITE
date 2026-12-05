@@ -18,7 +18,10 @@ const pages = new Set([
   'styles', 'yogurt-arte-sanar',
 ]);
 const rootFiles = new Set(['404.html', 'CNAME', 'index.html', 'robots.txt', 'sitemap.xml']);
-const licenseFiles = new Set(['Invitaciones/paulette/assets/vendor/three/THREE-LICENSE.txt']);
+const licenseFiles = new Set([
+  'Invitaciones/paulette/assets/vendor/three/THREE-LICENSE.txt',
+  'ruletas/rifas/vendor/SHEETJS-LICENSE.txt',
+]);
 const media = /\.(?:avif|css|gif|glb|html|ico|jpe?g|js|mp3|mp4|png|svg|webmanifest|webm|webp|woff2)$/i;
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
   .split('\0').filter(Boolean);
