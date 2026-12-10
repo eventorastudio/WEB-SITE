@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase-admin/app';
+import './src/options.js';
 
 import { submitWebsiteRequest as submitWebsiteRequestHandler } from './src/submit-website-request.js';
 import { deleteWebsiteRequest, getWebsiteRequests, updateWebsiteRequestStatus } from './src/admin-website-requests.js';

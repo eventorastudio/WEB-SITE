@@ -1,3 +1,4 @@
+import './options.js';
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
@@ -104,7 +105,7 @@ export const updateHostingMonitor = onRequest({ region, invoker: 'public' }, asy
     }
 });
 
-export const scheduledHostingChecks = onSchedule({ region, schedule: 'every 5 minutes', timeZone: 'America/Mexico_City', timeoutSeconds: 540, memory: '256MiB' }, async () => {
+export const scheduledHostingChecks = onSchedule({ region, schedule: 'every 5 minutes', timeZone: 'America/Mexico_City', timeoutSeconds: 540, memory: '256MiB', maxInstances: 1, concurrency: 1 }, async () => {
     const monitors = await syncHostingMonitors();
     const active = monitors.filter((monitor) => monitor.data().enabled === true);
     for (const monitor of active) {

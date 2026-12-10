@@ -1,3 +1,4 @@
+import './options.js';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { onRequest } from 'firebase-functions/v2/https';
@@ -37,7 +38,9 @@ export const submitWebsiteRequest = onRequest({
     invoker: 'public',
     cors: false,
     timeoutSeconds: 30,
-    memory: '256MiB'
+    memory: '256MiB',
+    maxInstances: 3,
+    concurrency: 20
 }, async (req, res) => {
     const origin = req.get('origin');
     if (origin && !allowedOrigins.has(origin)) {
@@ -65,8 +68,8 @@ export const submitWebsiteRequest = onRequest({
         return;
     }
 
-    if (!await enforceWebsiteRequestRateLimit(req, res)) return;
     if (!await requireAppCheck(req, res)) return;
+    if (!await enforceWebsiteRequestRateLimit(req, res)) return;
 
     if (Number(req.get('content-length') || 0) > maxBodyLength) {
         res.status(413).json({ ok: false, message: 'Solicitud demasiado grande.' });

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 
 const collectionName = 'requestRateLimits';
@@ -19,7 +19,12 @@ export async function enforceWebsiteRequestRateLimit(req, res) {
             limited = true;
             return;
         }
-        transaction.set(reference, { count: decision.count, windowStartedAt: decision.windowStartedAt, updatedAt: FieldValue.serverTimestamp() });
+        transaction.set(reference, {
+            count: decision.count,
+            windowStartedAt: decision.windowStartedAt,
+            expiresAt: Timestamp.fromMillis(decision.windowStartedAt + windowMs),
+            updatedAt: FieldValue.serverTimestamp()
+        });
     });
     if (!limited) return true;
     logger.warn('Website request rate limited');
@@ -38,7 +43,6 @@ export function evaluateRateLimit(current, now = Date.now()) {
 }
 
 export function requestIdentifier(req) {
-    const forwarded = String(req.get('x-forwarded-for') || '').split(',')[0].trim();
-    const ip = forwarded || String(req.ip || req.get('x-real-ip') || 'unknown').trim();
+    const ip = String(req.ip || 'unknown').trim();
     return crypto.createHash('sha256').update(`eventora:${ip}`).digest('hex');
 }
