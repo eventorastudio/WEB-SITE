@@ -2,9 +2,11 @@ import './options.js';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { onRequest } from 'firebase-functions/v2/https';
+import { defineSecret } from 'firebase-functions/params';
 import { requireAppCheck } from './app-check.js';
 import { enforceWebsiteRequestRateLimit } from './rate-limit.js';
 const region = 'us-central1';
+const requestProxySecret = defineSecret('REQUEST_PROXY_SECRET');
 const maxBodyLength = 20000;
 const maxLengths = {
     contactName: 120,
@@ -40,7 +42,8 @@ export const submitWebsiteRequest = onRequest({
     timeoutSeconds: 30,
     memory: '256MiB',
     maxInstances: 3,
-    concurrency: 20
+    concurrency: 20,
+    secrets: [requestProxySecret]
 }, async (req, res) => {
     const origin = req.get('origin');
     if (origin && !allowedOrigins.has(origin)) {
@@ -60,6 +63,12 @@ export const submitWebsiteRequest = onRequest({
 
     if (req.method !== 'POST') {
         res.status(405).json({ ok: false, message: 'Método no permitido.' });
+        return;
+    }
+
+    const proxySecret = String(req.get('x-eventora-proxy') || '');
+    if (!proxySecret || proxySecret !== requestProxySecret.value()) {
+        res.status(403).json({ ok: false, message: 'Canal de envío no permitido.' });
         return;
     }
 

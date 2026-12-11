@@ -70,7 +70,7 @@ document.addEventListener("DOMContentLoaded", () => {
     clearFieldErrors();
   };
 
-  const submitWebsiteRequest = "https://us-central1-eventorastudio-d6d95.cloudfunctions.net/submitWebsiteRequest";
+  const submitWebsiteRequest = "/api/submit-website-request";
   const endpoint = submitWebsiteRequest;
 
   form.addEventListener("submit", async (event) => {
