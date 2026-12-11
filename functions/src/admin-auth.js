@@ -1,37 +1,16 @@
 import { getAuth } from 'firebase-admin/auth';
 import { requireAppCheck } from './app-check.js';
 import { allowAuthenticationAttempt } from './auth-rate-limit.js';
+import { ADMIN_ROLES, SUPPORT_ROLES, hasAnyRole } from './role-claims.js';
+import { applyCors } from './cors-policy.js';
 
 export const AUTHORIZED_USERS = Object.freeze([
-    Object.freeze({ email: 'messages@gmail.com', uid: 'fzERhhRbsAfHcm55drt5lmAxn6J3' }),
-    Object.freeze({ email: 'ev3ntorastudio@gmail.com', uid: 'aE9nvEOlExYjYxPfAEnoEt3XIdv2' })
-]);
-
-const allowedOrigins = new Set([
-    'https://eventorastudio.com',
-    'https://www.eventorastudio.com',
-    'http://localhost:5000',
-    'http://localhost:5500',
-    'http://localhost:8000',
-    'http://localhost:8080',
-    'http://127.0.0.1:5000',
-    'http://127.0.0.1:5500',
-    'http://127.0.0.1:8000',
-    'http://127.0.0.1:8080'
+    Object.freeze({ email: 'messages@gmail.com', uid: 'fzERhhRbsAfHcm55drt5lmAxn6J3', roles: Object.freeze([...ADMIN_ROLES, ...SUPPORT_ROLES]) }),
+    Object.freeze({ email: 'ev3ntorastudio@gmail.com', uid: 'aE9nvEOlExYjYxPfAEnoEt3XIdv2', roles: Object.freeze(ADMIN_ROLES) })
 ]);
 
 export function applyAdminCors(req, res) {
-    const origin = req.get('origin');
-    if (origin && !allowedOrigins.has(origin)) {
-        res.status(403).json({ ok: false, message: 'Origen no permitido.' });
-        return false;
-    }
-
-    if (origin) res.set('Access-Control-Allow-Origin', origin);
-    res.set('Vary', 'Origin');
-    res.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
-    res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Firebase-AppCheck');
-    return true;
+    return applyCors(req, res, 'GET, POST, DELETE, OPTIONS');
 }
 
 export async function requireAuthorizedAdmin(req, res) {
@@ -60,5 +39,7 @@ export async function requireAuthorizedAdmin(req, res) {
 export function isAuthorizedAdmin(decodedToken) {
     const email = String(decodedToken?.email || '').trim().toLowerCase();
     const uid = String(decodedToken?.uid || '').trim();
-    return AUTHORIZED_USERS.some((user) => user.uid === uid && user.email === email);
+    return AUTHORIZED_USERS.some((user) => user.uid === uid
+        && user.email === email
+        && hasAnyRole(decodedToken, user.roles));
 }

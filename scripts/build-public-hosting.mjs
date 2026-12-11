@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, lstatSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
+import { copyFileSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SECURITY_META_TAG } from './security-policy.mjs';
 
 const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
 const output = resolve(root, '.hosting-public');
@@ -31,7 +32,15 @@ function copy(path, destination = path) {
   if (!lstatSync(source).isFile()) throw new Error(`Archivo público inválido: ${path}`);
   const target = join(output, destination);
   mkdirSync(dirname(target), { recursive: true });
-  copyFileSync(source, target);
+  if (!/\.html?$/i.test(path)) {
+    copyFileSync(source, target);
+    return;
+  }
+  const html = readFileSync(source, 'utf8');
+  const securedHtml = html.includes('http-equiv="Content-Security-Policy"')
+    ? html
+    : html.replace(/<head\b[^>]*>/i, (head) => `${head}\n  ${SECURITY_META_TAG}`);
+  writeFileSync(target, securedHtml);
 }
 
 for (const path of tracked) {

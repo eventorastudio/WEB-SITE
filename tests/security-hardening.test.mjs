@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { apiFetch, fetchWithTimeout } from '../shared/api.js';
 import { requireAppCheck, verifyAppCheckToken } from '../functions/src/app-check.js';
 import { evaluateRateLimit, requestIdentifier } from '../functions/src/rate-limit.js';
+import { isAuthorizedAdmin } from '../functions/src/admin-auth.js';
+import { hasAnyRole } from '../functions/src/role-claims.js';
+import { allowedOrigins } from '../functions/src/cors-policy.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -81,4 +84,18 @@ test('hardening mantiene App Check, rate limit y timeout documentados en código
   assert.match(projectAuth, /requireAppCheck/);
   assert.match(rateLimit, /maxRequests = 5/);
   assert.match(rateLimit, /15 \* 60 \* 1000/);
+});
+
+test('las funciones administrativas exigen identidad autorizada y custom claim de rol', () => {
+  assert.equal(isAuthorizedAdmin({ uid: 'aE9nvEOlExYjYxPfAEnoEt3XIdv2', email: 'ev3ntorastudio@gmail.com' }), false);
+  assert.equal(isAuthorizedAdmin({ uid: 'aE9nvEOlExYjYxPfAEnoEt3XIdv2', email: 'ev3ntorastudio@gmail.com', role: 'CEO' }), true);
+  assert.equal(isAuthorizedAdmin({ uid: 'aE9nvEOlExYjYxPfAEnoEt3XIdv2', email: 'otro@example.com', role: 'CEO' }), false);
+  assert.equal(hasAnyRole({ roles: ['soporte'] }, ['SOPORTE']), true);
+});
+
+test('CORS solo permite dominios de Eventora en producción y localhost únicamente en emulador', () => {
+  assert.equal(allowedOrigins({}).has('https://eventorastudio.com'), true);
+  assert.equal(allowedOrigins({}).has('https://evil.example'), false);
+  assert.equal(allowedOrigins({}).has('http://localhost:8080'), false);
+  assert.equal(allowedOrigins({ FUNCTIONS_EMULATOR: 'true' }).has('http://localhost:8080'), true);
 });
