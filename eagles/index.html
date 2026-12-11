@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#004c54">
+  <meta name="description" content="Eagles Playoff Tracker: posibilidades de Philadelphia para llegar a playoffs con datos NFL actualizados manualmente.">
+  <link rel="canonical" href="https://eventorastudio.com/eagles/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/brand/favicon/apple-touch-icon.png">
+  <title>Eagles Playoff Tracker | Eventora Studio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Eventora Studio">
+        <span class="brand-mark">E</span><span>EVENTORA <b>SPORTS</b></span>
+      </a>
+      <div class="topbar-meta"><span class="live-dot"></span><span id="connectionLabel">Sin consulta</span><span class="separator">•</span><span id="clockLabel"></span></div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">PHILADELPHIA EAGLES · 2026 REGULAR SEASON</p>
+          <h1>¿Hay camino a playoffs?</h1>
+          <p class="hero-copy">Un tablero de escenarios construido con resultados NFL reales. Actualiza manualmente cuando quieras tomar una nueva fotografía de la temporada.</p>
+        </div>
+        <button id="refreshButton" class="primary-button"><span class="button-icon">↻</span> ACTUALIZAR PROBABILIDADES</button>
+      </section>
+
+      <section class="notice" id="notice" hidden></section>
+
+      <section class="dashboard-grid">
+        <article class="card probability-card">
+          <div class="card-heading"><div><span class="kicker">PROBABILIDAD TOTAL</span><h2>Clasificar a playoffs</h2></div><span class="status-pill status-unknown" id="statusPill">SIN DATOS</span></div>
+          <div class="probability-layout">
+            <div class="gauge" id="gauge"><div class="gauge-inner"><strong id="playoffProbability">—</strong><span>PLAYOFFS</span></div></div>
+            <div class="probability-details"><div class="metric-row"><span>vs. consulta anterior</span><strong id="probabilityDelta">—</strong></div><div class="metric-row"><span>Ganar NFC Este</span><strong id="divisionProbability">—</strong></div><div class="metric-row"><span>Wild Card</span><strong id="wildCardProbability">—</strong></div><div class="metric-row"><span>Estado matemático</span><strong id="mathStatus">No verificado</strong></div></div>
+          </div>
+          <div class="snapshot-footer"><span id="snapshotLabel">Presiona actualizar para comenzar</span><span id="elapsedLabel">—</span></div>
+        </article>
+
+        <article class="card record-card">
+          <div class="card-heading"><div><span class="kicker">ESTADO DEL EQUIPO</span><h2>Philadelphia Eagles</h2></div><div class="eagles-badge">PHI</div></div>
+          <div class="record-line"><strong id="recordLabel">—</strong><span id="recordRank">—</span></div>
+          <div class="record-stats"><div><span>Mejor récord</span><strong id="bestRecord">—</strong></div><div><span>Peor récord</span><strong id="worstRecord">—</strong></div><div><span>División</span><strong id="divisionRank">—</strong></div></div>
+          <div class="confidence-note" id="confidenceNote">Los datos se congelan hasta que vuelvas a actualizar.</div>
+        </article>
+
+        <article class="card live-card" id="liveCard">
+          <div class="card-heading"><div><span class="kicker">AHORA MISMO</span><h2>Partidos en curso</h2></div><span class="live-tag">LIVE</span></div>
+          <div id="liveGames" class="empty-state">No hay una captura todavía.</div>
+        </article>
+
+        <article class="card standings-card wide-card">
+          <div class="card-heading"><div><span class="kicker">NFC · CLASIFICACIÓN</span><h2>La carrera por los siete puestos</h2></div><span class="muted" id="standingsMeta">—</span></div>
+          <div class="table-wrap"><table><thead><tr><th>#</th><th>Equipo</th><th>W-L-T</th><th>Div</th><th>Conf</th><th>Estado</th></tr></thead><tbody id="standingsBody"><tr><td colspan="6" class="empty-state">Actualiza para consultar la NFC.</td></tr></tbody></table></div>
+        </article>
+
+        <article class="card support-card">
+          <div class="card-heading"><div><span class="kicker">ANÁLISIS SEMANAL</span><h2>¿A quién debemos apoyar?</h2></div></div>
+          <div id="supportList" class="stack-list"><div class="empty-state">Aquí aparecerán los resultados que más favorecen a Philadelphia.</div></div>
+        </article>
+
+        <article class="card elimination-card">
+          <div class="card-heading"><div><span class="kicker">ELIMINATION WATCH</span><h2>Condiciones de supervivencia</h2></div></div>
+          <div id="eliminationContent" class="stack-list"><div class="empty-state">La eliminación solo se determina con una captura de datos suficiente.</div></div>
+        </article>
+
+        <article class="card history-card wide-card">
+          <div class="card-heading"><div><span class="kicker">HISTORIAL LOCAL</span><h2>Cómo ha cambiado la esperanza</h2></div><span class="muted">Solo capturas manuales</span></div>
+          <div class="history-chart" id="historyChart"><div class="empty-state">Actualiza una vez para comenzar el historial.</div></div>
+        </article>
+
+        <article class="card simulator-card wide-card">
+          <div class="card-heading"><div><span class="kicker">SIMULADOR INDEPENDIENTE</span><h2>Construye tu escenario</h2></div><button class="ghost-button" id="resetSimulator">Restablecer</button></div>
+          <p class="section-copy">Elige el resultado de los partidos restantes de Philadelphia. Esto no modifica la captura oficial ni el historial.</p>
+          <div id="simulatorList" class="simulator-list"><div class="empty-state">Actualiza para cargar los partidos restantes.</div></div>
+          <div class="sim-result" id="simResult"><span>Escenario proyectado</span><strong>—</strong></div>
+        </article>
+      </section>
+    </main>
+    <footer><span>FLY EAGLES FLY</span><span>Datos: ESPN scoreboard · Respaldo de calendario: nflverse</span><span>Hora local: Saltillo, Coahuila</span></footer>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
