@@ -27,7 +27,6 @@
       }
     ],
     "rewrites": [
-      { "source": "/api/submit-website-request", "function": { "functionId": "submitWebsiteRequest", "region": "us-central1" } },
       { "source": "/invitaciones/paulette/", "destination": "/Invitaciones/paulette/index.html" },
       { "source": "/invitaciones/paulette/index.html", "destination": "/Invitaciones/paulette/index.html" },
       { "source": "/invitaciones/paulette/main.js", "destination": "/Invitaciones/paulette/main.js" },
