@@ -1,5 +1,6 @@
 import { getAuth } from 'firebase-admin/auth';
 import { requireAppCheck } from './app-check.js';
+import { allowAuthenticationAttempt } from './auth-rate-limit.js';
 
 export const AUTHORIZED_PROJECT_ADMIN = Object.freeze({
     email: 'ev3ntorastudio@gmail.com',
@@ -33,6 +34,7 @@ export function applyProjectCors(req, res) {
 }
 
 export async function requireProjectAdmin(req, res) {
+    if (!allowAuthenticationAttempt(req, res)) return null;
     const authorization = String(req.get('authorization') || '');
     const match = authorization.match(/^Bearer\s+(.+)$/i);
     if (!match) {

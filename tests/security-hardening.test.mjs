@@ -59,6 +59,17 @@ test('rate limit permite cinco intentos, bloquea el sexto y reinicia la ventana'
   assert.notEqual(requestIdentifier({ get: (header) => header === 'x-forwarded-for' ? '10.0.0.1' : '', ip: '10.0.0.1' }), requestIdentifier({ get: (header) => header === 'x-forwarded-for' ? '10.0.0.2' : '', ip: '10.0.0.2' }));
 });
 
+test('las Functions administrativas limitan intentos antes de verificar tokens', () => {
+  const guard = read('functions/src/auth-rate-limit.js');
+  const adminAuth = read('functions/src/admin-auth.js');
+  const projectAuth = read('functions/src/project-auth.js');
+  assert.match(guard, /MAX_ATTEMPTS = 30/);
+  assert.match(guard, /WINDOW_MS = 60 \* 1000/);
+  assert.match(guard, /status\(429\)/);
+  assert.match(adminAuth, /allowAuthenticationAttempt\(req, res\)/);
+  assert.match(projectAuth, /allowAuthenticationAttempt\(req, res\)/);
+});
+
 test('hardening mantiene App Check, rate limit y timeout documentados en código', () => {
   const submit = read('functions/src/submit-website-request.js');
   const adminAuth = read('functions/src/admin-auth.js');

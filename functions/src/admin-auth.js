@@ -1,5 +1,6 @@
 import { getAuth } from 'firebase-admin/auth';
 import { requireAppCheck } from './app-check.js';
+import { allowAuthenticationAttempt } from './auth-rate-limit.js';
 
 export const AUTHORIZED_USERS = Object.freeze([
     Object.freeze({ email: 'messages@gmail.com', uid: 'fzERhhRbsAfHcm55drt5lmAxn6J3' }),
@@ -34,6 +35,7 @@ export function applyAdminCors(req, res) {
 }
 
 export async function requireAuthorizedAdmin(req, res) {
+    if (!allowAuthenticationAttempt(req, res)) return null;
     const authorization = String(req.get('authorization') || '');
     const match = authorization.match(/^Bearer\s+(.+)$/i);
     if (!match) {
