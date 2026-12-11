@@ -2,3 +2,7 @@ name = "eventora-eagles-sports-proxy"
 main = "eagles-sports-proxy.js"
 compatibility_date = "2026-12-11"
 workers_dev = true
+routes = [
+  { pattern = "eventorastudio.com/api/eagles/*", zone_name = "eventorastudio.com" },
+  { pattern = "www.eventorastudio.com/api/eagles/*", zone_name = "eventorastudio.com" }
+]

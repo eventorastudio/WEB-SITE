@@ -2,7 +2,7 @@ import { ENGINE_VERSION, SEASON, NFC, buildRecords, applyGame, applyLiveAsFinal,
 
 const STORAGE_KEY = "eventora.eagles.snapshot.v2";
 const HISTORY_KEY = "eventora.eagles.history.v2";
-const SPORTS_PROXY_BASE = "https://eventora-eagles-sports-proxy.luispablomoncada584.workers.dev";
+const SPORTS_PROXY_BASE = "";
 const PROXY_URL = `${SPORTS_PROXY_BASE}/api/eagles/schedule?season=${SEASON}`;
 const ESPN_URL = "https://site.web.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard";
 const $ = id => document.getElementById(id);
