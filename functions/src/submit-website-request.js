@@ -5,6 +5,7 @@ import { onRequest } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { requireAppCheck } from './app-check.js';
 import { enforceWebsiteRequestRateLimit } from './rate-limit.js';
+import { applyCors } from './cors-policy.js';
 const region = 'us-central1';
 const requestProxySecret = defineSecret('REQUEST_PROXY_SECRET');
 const maxBodyLength = 20000;
@@ -22,19 +23,6 @@ const allowedPlans = new Set(['esencial', 'profesional', 'a-medida', 'no-estoy-s
 const allowedTemplates = new Set(['template-01', 'template-02', 'template-03', 'no-estoy-seguro', 'algo-diferente']);
 const allowedNeeds = new Set(['services-products', 'gallery', 'hours-location', 'contact-social', 'about', 'other']);
 const allowedHostingPreferences = new Set(['files-only', 'hosting', 'hosting-maintenance', 'undecided']);
-const allowedOrigins = new Set([
-    'https://eventorastudio.com',
-    'https://www.eventorastudio.com',
-    'http://localhost:5000',
-    'http://localhost:5500',
-    'http://localhost:8000',
-    'http://localhost:8080',
-    'http://127.0.0.1:5000',
-    'http://127.0.0.1:5500',
-    'http://127.0.0.1:8000',
-    'http://127.0.0.1:8080'
-]);
-
 export const submitWebsiteRequest = onRequest({
     region,
     invoker: 'public',
@@ -45,16 +33,7 @@ export const submitWebsiteRequest = onRequest({
     concurrency: 20,
     secrets: [requestProxySecret]
 }, async (req, res) => {
-    const origin = req.get('origin');
-    if (origin && !allowedOrigins.has(origin)) {
-        res.status(403).json({ ok: false, message: 'Origen no permitido.' });
-        return;
-    }
-
-    if (origin) res.set('Access-Control-Allow-Origin', origin);
-    res.set('Vary', 'Origin');
-    res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.set('Access-Control-Allow-Headers', 'Content-Type, X-Firebase-AppCheck');
+    if (!applyCors(req, res, 'POST, OPTIONS')) return;
 
     if (req.method === 'OPTIONS') {
         res.status(204).send('');
