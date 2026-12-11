@@ -1,4 +1,4 @@
-const CACHE_NAME = "eagles-static-v5";
+const CACHE_NAME = "eagles-static-v6";
 const STATIC_ASSETS = ["./", "./index.html", "./styles.css", "./app.js", "./engine.js", "./simulation-worker.js", "./manifest.webmanifest", "./favicon.svg"];
 self.addEventListener("install", event => { event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(STATIC_ASSETS)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", event => { event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("eagles-static-") && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim())); });
