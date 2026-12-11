@@ -1,5 +1,11 @@
-import { applicationDefault, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
+import { createRequire } from 'node:module';
+
+// firebase-admin vive en functions/node_modules porque solo se necesita para
+// Cloud Functions. Cargamos el paquete desde ahí para que este script pueda
+// ejecutarse desde la raíz sin duplicar dependencias en el frontend.
+const require = createRequire(new URL('../functions/package.json', import.meta.url));
+const { applicationDefault, initializeApp } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
 
 const PROJECT_ID = 'eventorastudio-d6d95';
 const USERS = Object.freeze({
