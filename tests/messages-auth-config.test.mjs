@@ -18,6 +18,8 @@ test('admin centraliza el acceso y mensajes conserva la protección de backend',
   assert.match(backend, /AUTHORIZED_USERS\.some/);
   assert.match(backend, /decodedToken\??\.email/);
   assert.match(backend, /decodedToken\??\.uid/);
+  assert.match(backend, /hasAnyRole/);
+  assert.match(backend, /user\.roles/);
   assert.match(backend, /status\(401\)/);
   assert.match(backend, /status\(403\)/);
   assert.match(backend, /requireAuthorizedAdmin/);

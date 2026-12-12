@@ -1,0 +1,155 @@
+/* Small motion and finish improvements over the unchanged public Christmas theme. */
+.christmas-preview {
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+.christmas-preview .site-header {
+  transition: box-shadow .3s ease;
+}
+
+.christmas-preview :is(.button, .header-cta) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform .35s var(--motion-ease), box-shadow .35s ease, background .25s ease;
+}
+
+.christmas-preview :is(.button, .header-cta)::after {
+  content: '';
+  position: absolute;
+  inset: -50% -70%;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 36%, #fff3 48%, transparent 60%);
+  transform: translateX(-85%);
+}
+
+.christmas-preview :is(.button, .header-cta):is(:hover, :focus-visible)::after {
+  animation: christmas-button-sheen .7s ease both;
+}
+
+.christmas-preview :is(.button, .header-cta):hover {
+  box-shadow: 0 8px 22px #0b292526;
+}
+
+.christmas-preview :is(.button, .header-cta, .text-link, .package-card a, .contact-mail) svg {
+  transition: transform .35s var(--motion-ease);
+}
+
+.christmas-preview :is(.button, .header-cta, .text-link, .package-card a, .contact-mail):is(:hover, :focus-visible) svg {
+  transform: translate(3px, -3px);
+}
+
+.christmas-preview :is(.benefit-card, .package-card, .hosting-card) {
+  transition: transform .4s var(--motion-ease), box-shadow .4s ease, border-color .3s ease;
+}
+
+.christmas-preview .icon-box {
+  transition: transform .4s var(--motion-ease), box-shadow .4s ease;
+}
+
+.christmas-preview .process-list article {
+  transition: border-color .35s ease;
+}
+
+.christmas-preview .process-list article:hover {
+  border-bottom-color: #c79a458c;
+}
+
+.christmas-preview .process-list article > svg {
+  transition: transform .35s var(--motion-ease);
+}
+
+.christmas-preview .process-list article:hover > svg {
+  transform: translateY(-3px);
+}
+
+.christmas-preview :is(.primary-nav a, .footer-column a) {
+  text-underline-offset: 6px;
+  text-decoration-color: transparent;
+  transition: color .25s ease, text-decoration-color .25s ease;
+}
+
+.christmas-preview :is(.primary-nav a, .footer-column a):is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-color: currentColor;
+}
+
+.christmas-preview .christmas-santa {
+  animation: christmas-santa-float 6s ease-in-out infinite;
+  animation-play-state: paused;
+}
+
+.christmas-preview.hero-in-view .christmas-santa {
+  animation-play-state: running;
+}
+
+.christmas-preview.page-inactive .christmas-santa {
+  animation-play-state: paused;
+}
+
+/* Keep the existing snow, moving the layer with the compositor. */
+body.christmas-preview::after {
+  inset: -230px 0 0;
+  background-size: 190px 230px, 230px 230px, 270px 230px;
+  animation: christmas-preview-snow 22s linear infinite;
+}
+
+body.christmas-preview.page-inactive::after {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .christmas-preview .hosting-card:hover {
+    transform: translateY(-5px);
+    border-color: #c79a4573;
+    box-shadow: 0 18px 42px #0b292519;
+  }
+
+  .christmas-preview .benefit-card:hover .icon-box {
+    transform: translateY(-3px) rotate(-5deg);
+    box-shadow: 0 5px 15px #c79a451c;
+  }
+}
+
+@media (min-width: 901px) and (hover: hover) and (pointer: fine) {
+  .christmas-preview .hero-visual {
+    transition: transform .55s var(--motion-ease), box-shadow .55s ease;
+  }
+
+  .christmas-preview .hero-visual.is-preview-tilting {
+    transform: perspective(1100px) rotateX(var(--preview-tilt-x, 0deg)) rotateY(var(--preview-tilt-y, 0deg)) rotate(1.5deg);
+  }
+
+  .christmas-preview .hero-visual:hover {
+    box-shadow: 0 28px 65px #0003;
+  }
+}
+
+@keyframes christmas-button-sheen {
+  to { transform: translateX(85%); }
+}
+
+@keyframes christmas-santa-float {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-5px) rotate(1deg); }
+}
+
+@keyframes christmas-preview-snow {
+  to { transform: translate3d(0, 230px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-preview *,
+  .christmas-preview *::before,
+  .christmas-preview *::after,
+  body.christmas-preview::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .christmas-preview .hero-visual,
+  .christmas-preview .christmas-santa {
+    transform: none;
+  }
+}

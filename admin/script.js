@@ -3,6 +3,7 @@ import { auth } from './firebase.js';
 
 const AUTHORIZED_UID = 'aE9nvEOlExYjYxPfAEnoEt3XIdv2';
 const AUTHORIZED_EMAIL = 'ev3ntorastudio@gmail.com';
+const AUTHORIZED_ROLES = new Set(['CEO', 'ADMINISTRADOR', 'ADMIN']);
 const loginView = document.querySelector('#login-view');
 const appView = document.querySelector('#app-view');
 const loginForm = document.querySelector('#login-form');
@@ -34,6 +35,11 @@ function activateModule(hash, updateUrl = true) {
 onAuthStateChanged(auth, async (user) => {
   if (!user) { loginView.hidden = false; appView.hidden = true; return; }
   const email = user.email?.trim().toLowerCase();
-  if (user.uid !== AUTHORIZED_UID || email !== AUTHORIZED_EMAIL) { await signOut(auth); loginStatus.textContent = 'Acceso no autorizado.'; return; }
+  const tokenResult = await user.getIdTokenResult();
+  const claims = tokenResult.claims || {};
+  const claimedRoles = new Set([claims.role, claims.userRole, ...(Array.isArray(claims.roles) ? claims.roles : [])]
+    .filter((role) => typeof role === 'string').map((role) => role.trim().toUpperCase()));
+  const hasAuthorizedRole = [...claimedRoles].some((role) => AUTHORIZED_ROLES.has(role));
+  if (user.uid !== AUTHORIZED_UID || email !== AUTHORIZED_EMAIL || !hasAuthorizedRole) { await signOut(auth); loginStatus.textContent = 'Acceso no autorizado.'; return; }
   loginView.hidden = true; appView.hidden = false; activateModule(location.hash || '#prospeccion', false);
 });

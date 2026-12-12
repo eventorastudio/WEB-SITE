@@ -1,12 +1,25 @@
 import { EVENT } from './event-data.js';
 
+// Mantener el personaje original como protagonista de la transición.
+// El fallback 2D solo se usa si WebGL o el movimiento reducido lo requieren.
+const USE_STAGE_3D = true;
+
 async function setupStageModel(stageTransition, options = {}) {
   const canvas = options.canvas || document.querySelector('#stage-3d-canvas');
   const stage3d = options.stage3d || document.querySelector('#stage-3d');
   const fallback = stageTransition?.querySelector('.stage-transition__fallback');
   if (!stageTransition || !stage3d || !canvas) return () => {};
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.WebGLRenderingContext) {
+  const showFallback = () => {
     stageTransition.classList.add('stage-transition--fallback');
+    if (stageTransition.id === 'desktop-gate') stageTransition.classList.add('desktop-gate--fallback');
+  };
+  if (!USE_STAGE_3D) {
+    showFallback();
+    fallback?.setAttribute('data-fallback', 'art-directed-2d');
+    return () => {};
+  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.WebGLRenderingContext) {
+    showFallback();
     return () => {};
   }
 
@@ -25,7 +38,6 @@ async function setupStageModel(stageTransition, options = {}) {
   let baseZ = 0;
   let idleAction;
 
-  const showFallback = () => stageTransition.classList.add('stage-transition--fallback');
   const render = () => {
     if (disposed || !visible || !renderer) return;
     const delta = clock.getDelta();
@@ -181,12 +193,10 @@ async function playAudio(kind) {
   if (!player || !config?.enabled || !config.src) return false;
   if (activeAudio && activeAudio !== kind) stopAudio(activeAudio);
   if (!player.src) {
-    const audioBase = location.hostname === 'eventorastudio.com'
-      ? 'https://eventorastudio-d6d95.web.app/invitaciones/paulette/'
-      : import.meta.url;
-    const sourceUrl = new URL(config.src, audioBase).href;
+    const sourceUrl = new URL(config.src, import.meta.url).href;
     player.preload = 'none';
     player.src = sourceUrl;
+    player.load();
     player.addEventListener('error', () => {
       // Missing MP3s are an expected preparation state; keep the invitation usable.
       updateAudioControls(kind, false);
