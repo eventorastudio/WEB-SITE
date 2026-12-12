@@ -138,7 +138,55 @@ body.christmas-preview.page-inactive::after {
   to { transform: translate3d(0, 230px, 0); }
 }
 
+.christmas-flight {
+  --flight-duration: 4.6s;
+  --flight-delay: .35s;
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.christmas-flight__sleigh {
+  position: absolute;
+  top: clamp(98px, 20svh, 170px);
+  left: 0;
+  width: clamp(250px, 41vw, 630px);
+  max-width: 76vw;
+  animation: christmas-flight-crossing var(--flight-duration) linear var(--flight-delay) both;
+}
+
+.christmas-flight__sleigh img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: christmas-flight-rise var(--flight-duration) ease-in-out var(--flight-delay) both;
+}
+
+.page-inactive .christmas-flight__sleigh,
+.page-inactive .christmas-flight__sleigh img {
+  animation-play-state: paused;
+}
+
+@keyframes christmas-flight-crossing {
+  from { transform: translate3d(-105%, 0, 0); }
+  to { transform: translate3d(calc(100vw + 24px), 0, 0); }
+}
+
+@keyframes christmas-flight-rise {
+  0% { transform: translateY(18px) rotate(2deg); }
+  26% { transform: translateY(5px) rotate(-3deg); }
+  52% { transform: translateY(-9px) rotate(1deg); }
+  72% { transform: translateY(-4px) rotate(-1deg); }
+  100% { transform: translateY(-32px) rotate(-5deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .christmas-flight {
+    display: none;
+  }
+
   .christmas-preview *,
   .christmas-preview *::before,
   .christmas-preview *::after,

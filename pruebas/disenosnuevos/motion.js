@@ -7,7 +7,44 @@
   const observers = [];
   let pointerController;
   let pointerFrame = 0;
+  let flight;
   const visual = document.querySelector('.hero-visual');
+  const sleighSource = new URL('./santa-trineo-renos.webp', document.currentScript.src).href;
+
+  const clearFlight = () => {
+    flight?.remove();
+    flight = undefined;
+  };
+
+  const launchFlight = async () => {
+    if (reducedMotion.matches || flight) return;
+
+    const layer = document.createElement('div');
+    layer.className = 'christmas-flight';
+    layer.setAttribute('aria-hidden', 'true');
+
+    const sleigh = document.createElement('div');
+    sleigh.className = 'christmas-flight__sleigh';
+    const image = new Image();
+    image.alt = '';
+    image.src = sleighSource;
+    flight = layer;
+
+    try {
+      await image.decode();
+    } catch {
+      if (flight === layer) clearFlight();
+      return;
+    }
+    if (flight !== layer) return;
+
+    sleigh.addEventListener('animationend', (event) => {
+      if (event.target === sleigh) clearFlight();
+    });
+    sleigh.append(image);
+    layer.append(sleigh);
+    root.append(layer);
+  };
 
   // No CSS hides content: it stays readable if JavaScript or animation APIs fail.
   const reveal = (element, delay = 0) => {
@@ -89,12 +126,19 @@
   const updateVisibility = () => root.classList.toggle('page-inactive', document.hidden);
   document.addEventListener('visibilitychange', updateVisibility);
   updateVisibility();
+  launchFlight();
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    clearFlight();
+    launchFlight();
+  });
   initializeReveals();
   configureTilt();
   finePointer.addEventListener('change', configureTilt);
   reducedMotion.addEventListener('change', () => {
     configureTilt();
     if (!reducedMotion.matches) return;
+    clearFlight();
     observers.forEach((observer) => observer.disconnect());
     activeAnimations.forEach((animation) => animation.cancel());
   });
