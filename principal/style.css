@@ -84,6 +84,17 @@ body.menu-open{overflow:visible}
 .confidence-list strong{font:600 19px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.02em}
 .confidence-list span{max-width:270px;color:#686a67;font-size:14px;line-height:1.5}
 @media(max-width:768px){.confidence-grid{gap:32px}.confidence-list{grid-template-columns:1fr;gap:12px}.confidence-list li{min-height:0;padding:21px 20px}.confidence-list li::before{left:20px}.confidence-list strong{font-size:17px}.confidence-list span{font-size:14px}}
+
+/* Confidence section: use one coherent editorial panel instead of four floating boxes. */
+.confidence-list{gap:0;padding:12px;border:0;border-radius:28px;background:#123c35;box-shadow:0 20px 45px rgba(18,60,53,.16)}
+.confidence-list li{min-height:150px;padding:30px 28px 28px;border:0;border-radius:0;background:transparent;color:#fff;box-shadow:none;transition:background .25s ease}
+.confidence-list li::before{top:30px;left:28px;width:9px;height:9px;border-radius:50%;background:#d4b56c}
+.confidence-list li:hover{transform:none;border-color:transparent;background:rgba(255,255,255,.07);box-shadow:none}
+.confidence-list li:nth-child(odd){border-right:1px solid rgba(231,239,226,.2)}
+.confidence-list li:nth-child(-n+2){border-bottom:1px solid rgba(231,239,226,.2)}
+.confidence-list strong{display:block;margin-top:15px;color:#fff;font-size:19px}
+.confidence-list span{display:block;max-width:280px;color:#c7d9d0;font-size:14px}
+@media(max-width:768px){.confidence-list{gap:0;padding:8px;border-radius:22px}.confidence-list li{min-height:0;padding:24px 20px 25px}.confidence-list li::before{top:25px;left:20px}.confidence-list li:nth-child(odd){border-right:0}.confidence-list li:nth-child(-n+2){border-bottom:0}.confidence-list li:not(:last-child){border-bottom:1px solid rgba(231,239,226,.2)}.confidence-list strong{font-size:17px}}
 .promotion-badge{display:inline-flex;margin-top:1rem;padding:.65rem .9rem;font-size:.82rem;font-weight:700;line-height:1.35}
 .promotion-card{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;margin:0 0 1.5rem;padding:1rem 1.2rem}
 .promotion-card span,.promotion-callout span{display:block;font-size:.9rem;color:#4c6250}
