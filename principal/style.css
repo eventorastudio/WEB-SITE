@@ -74,6 +74,16 @@
 @media(prefers-reduced-motion:reduce){.case-visual{transform:none}}
 body.menu-open{overflow:visible}
 .promotion-badge,.promotion-card,.promotion-callout{border:1px solid #d9e7d8;background:#f3f8f1;color:#17351d;border-radius:18px}
+
+/* Confidence cards: clearer hierarchy and stronger separation from the section background. */
+.confidence-grid{grid-template-columns:minmax(260px,.78fr) minmax(0,1.22fr);gap:72px}
+.confidence-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;border-top:0}
+.confidence-list li{position:relative;justify-content:center;gap:8px;min-height:136px;padding:24px;border:1px solid rgba(23,23,23,.11);border-radius:20px;background:rgba(255,255,255,.78);box-shadow:0 12px 30px rgba(18,24,24,.06);overflow:hidden;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.confidence-list li::before{content:"";position:absolute;top:0;left:24px;width:54px;height:3px;border-radius:0 0 4px 4px;background:#b19757}
+.confidence-list li:hover{transform:translateY(-3px);border-color:rgba(177,151,87,.55);box-shadow:0 16px 34px rgba(18,24,24,.1)}
+.confidence-list strong{font:600 19px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.02em}
+.confidence-list span{max-width:270px;color:#686a67;font-size:14px;line-height:1.5}
+@media(max-width:768px){.confidence-grid{gap:32px}.confidence-list{grid-template-columns:1fr;gap:12px}.confidence-list li{min-height:0;padding:21px 20px}.confidence-list li::before{left:20px}.confidence-list strong{font-size:17px}.confidence-list span{font-size:14px}}
 .promotion-badge{display:inline-flex;margin-top:1rem;padding:.65rem .9rem;font-size:.82rem;font-weight:700;line-height:1.35}
 .promotion-card{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;margin:0 0 1.5rem;padding:1rem 1.2rem}
 .promotion-card span,.promotion-callout span{display:block;font-size:.9rem;color:#4c6250}
