@@ -138,43 +138,9 @@ body.christmas-preview.page-inactive::after {
   to { transform: translate3d(0, 230px, 0); }
 }
 
-.christmas-preview main {
-  position: relative;
-}
-
-.christmas-flight-button {
-  position: absolute;
-  z-index: 5;
-  right: max(14px, calc((100% - 1180px) / 2));
-  top: 8px;
-  min-height: 44px;
-  padding: 6px 13px;
-  border: 1px solid #e6c98370;
-  border-radius: 999px;
-  background: #13372f;
-  color: #fff1cc;
-  font: 600 .875rem/1.2 'DM Sans', sans-serif;
-  cursor: pointer;
-}
-
-.christmas-flight-button:hover {
-  background: #245044;
-}
-
-.christmas-flight-button:focus-visible {
-  outline: 2px solid #ffe5a1;
-  outline-offset: 3px;
-}
-
-@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .christmas-preview .christmas-flight-button:not([hidden]) + .hero {
-    padding-top: 68px;
-  }
-}
-
 .christmas-flight {
-  --flight-duration: 5.4s;
-  --flight-delay: .42s;
+  --flight-duration: 6.4s;
+  --flight-delay: .4s;
   position: fixed;
   inset: 0;
   z-index: 19;
@@ -184,11 +150,11 @@ body.christmas-preview.page-inactive::after {
 
 .christmas-flight__sleigh {
   position: absolute;
-  top: clamp(90px, 15svh, 145px);
+  top: clamp(78px, 14svh, 138px);
   left: 0;
-  width: clamp(270px, 43vw, 640px);
-  max-width: 80vw;
-  animation: christmas-flight-crossing var(--flight-duration) cubic-bezier(.48, .15, .63, .76) var(--flight-delay) both;
+  width: clamp(320px, 48vw, 740px);
+  max-width: 88vw;
+  animation: christmas-flight-crossing var(--flight-duration) cubic-bezier(.28, .48, .72, .52) var(--flight-delay) both;
 }
 
 .christmas-flight__pose {
@@ -196,7 +162,7 @@ body.christmas-preview.page-inactive::after {
   animation: christmas-flight-rise var(--flight-duration) ease-in-out var(--flight-delay) both;
 }
 
-.christmas-flight__sleigh img {
+.christmas-flight__sleigh canvas {
   display: block;
   position: relative;
   width: 100%;
@@ -207,8 +173,8 @@ body.christmas-preview.page-inactive::after {
 .christmas-flight__pose::before {
   content: '';
   position: absolute;
-  left: -29%;
-  bottom: 11%;
+  left: -26%;
+  bottom: 21%;
   width: 38%;
   height: 24%;
   background:
@@ -248,8 +214,7 @@ body.christmas-preview.page-inactive::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .christmas-flight,
-  .christmas-flight-button {
+  .christmas-flight {
     display: none;
   }
 
