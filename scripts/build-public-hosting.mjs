@@ -16,7 +16,7 @@ mkdirSync(output);
 const pages = new Set([
   'admin', 'assets', 'disenos', 'Invitaciones', 'legal', 'mantenimiento',
   'mensajes', 'paquetes', 'principal', 'proyectos', 'ruletas', 'shared', 'solicitar', 'eagles',
-  'styles', 'yogurt-arte-sanar',
+  'styles', 'yogurt-arte-sanar', 'pruebas',
 ]);
 const rootFiles = new Set(['404.html', 'CNAME', 'index.html', 'robots.txt', 'sitemap.xml']);
 const licenseFiles = new Set([
