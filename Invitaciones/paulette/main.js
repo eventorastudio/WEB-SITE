@@ -1,9 +1,8 @@
 import { EVENT } from './event-data.js';
 
-// El modelo Rumi no comparte la dirección visual de la invitación HUNTR/X.
-// Conservamos el renderer para poder reactivarlo con un asset adecuado, pero
-// la experiencia publicada usa la composición estilizada 2D como fallback.
-const USE_STAGE_3D = false;
+// Mantener el personaje original como protagonista de la transición.
+// El fallback 2D solo se usa si WebGL o el movimiento reducido lo requieren.
+const USE_STAGE_3D = true;
 
 async function setupStageModel(stageTransition, options = {}) {
   const canvas = options.canvas || document.querySelector('#stage-3d-canvas');
